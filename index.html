@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2026.12.13-4">
+<meta name="app-version" content="2026.12.13-5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Daily Stars">
 <meta name="theme-color" content="#1b5fc1">
@@ -354,6 +354,10 @@ ${hist?`<section class="card"><h3>Riwayat tukar</h3><ul class="hist">${hist}</ul
   const ni=$('#rejNote');if(ni){if(kv!=null)ni.value=kv;if(kf||kv==null)ni.focus()}
 }
 const fmtMin=m=>m>=60?(m%60?Math.floor(m/60)+' jam '+(m%60)+' mnt':(m/60)+' jam'):m+' mnt';
+const ageM=(b,d=new Date())=>{const[y,m]=b.split('-').map(Number);return (d.getFullYear()-y)*12+(d.getMonth()+1-m)};
+const ageTxt=b=>{const m=ageM(b);return m<0?'':`${Math.floor(m/12)} tahun ${m%12} bulan`};
+/* batas screen time hiburan menurut usia (menit/hari): <2 th 0 · 2–5 th 60 (WHO/AAP/IDAI) · 6+ th 120 (Kanada/Australia; AAP tanpa angka) */
+const limitAt=m=>m<24?0:m<72?60:120;
 function playCard(k,today){
   const pr=profOf(today),base=baseOf(pr),g=extraOn(k,today,'game'),tv=extraOn(k,today,'tv'),used=k.play[today];
   const ex=S.rewards.filter(r=>r.kind==='game'||r.kind==='tv').map(r=>`<li><span>${esc(r.name)}</span><b>${usedOn(k,r.id,today)}${r.limit?'/'+r.limit:''}×</b></li>`).join('');
@@ -455,7 +459,7 @@ function renderSet(){
   const pick=S.kids.length>1?`<div class="f"><select id="pickKid" aria-label="Pilih anak">${S.kids.map(x=>`<option value="${esc(x.id)}" ${x.id===editKid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:'';
   let h='';
   if(tab==='kids'){
-    h=S.kids.map(x=>`<div class="f"><span class="av" style="background:${esc(x.color)}">${esc((x.name||'?')[0].toUpperCase())}</span><input type="text" id="kn-${esc(x.id)}" data-kname="${esc(x.id)}" value="${esc(x.name)}" aria-label="Nama anak"><button class="x" type="button" data-kdel="${esc(x.id)}" aria-label="Hapus ${esc(x.name)}">×</button></div><div class="colors" style="margin:0 0 14px 48px">${COLORS.map(c=>`<button type="button" style="background:${c}" data-kcol="${esc(x.id)}" data-c="${c}" aria-label="Warna" aria-pressed="${x.color===c}"></button>`).join('')}</div>`).join('');
+    h=S.kids.map(x=>`<div class="f"><span class="av" style="background:${esc(x.color)}">${esc((x.name||'?')[0].toUpperCase())}</span><input type="text" id="kn-${esc(x.id)}" data-kname="${esc(x.id)}" value="${esc(x.name)}" aria-label="Nama anak"><button class="x" type="button" data-kdel="${esc(x.id)}" aria-label="Hapus ${esc(x.name)}">×</button></div><div class="colors" style="margin:0 0 14px 48px">${COLORS.map(c=>`<button type="button" style="background:${c}" data-kcol="${esc(x.id)}" data-c="${c}" aria-label="Warna" aria-pressed="${x.color===c}"></button>`).join('')}</div><div class="f" style="margin:-6px 0 14px 48px"><label for="kb-${esc(x.id)}" style="font-weight:800">Bulan lahir</label><input type="month" id="kb-${esc(x.id)}" data-kborn="${esc(x.id)}" value="${esc(x.born||'')}" max="${key(new Date()).slice(0,7)}" style="width:auto">${x.born?`<span class="mute">${ageTxt(x.born)}</span>`:''}</div>`).join('');
     h+=`<form class="f" id="addKid"><input type="text" id="newKidName" placeholder="Nama anak baru" required><button class="btn gold" type="submit">Tambah</button></form>`;
   }else if(tab==='tasks'){
     const ed=t=>`<div class="tb"><div class="f"><input type="text" id="tn-${esc(t.id)}" data-tname="${esc(t.id)}" value="${esc(t.name)}" aria-label="Nama rutinitas"><input type="number" min="1" max="100" data-tstar="${esc(t.id)}" value="${t.stars}" aria-label="Jumlah bintang" style="width:74px"><span>★</span><button class="x" type="button" data-tdel="${esc(t.id)}" aria-label="Hapus">×</button></div>
@@ -469,6 +473,14 @@ function renderSet(){
 ${r.kind?`<input type="number" min="1" max="240" data-rmin="${esc(r.id)}" value="${+r.minutes||0}" aria-label="Menit" style="width:74px"><span>menit</span>`:''}
 <input type="number" min="0" max="20" data-rlim="${esc(r.id)}" value="${r.limit||''}" placeholder="–" aria-label="Batas per hari" style="width:64px"><span>× / hari</span></div></div>`).join('')+`<form class="f" id="addRew"><input type="text" id="newRew" placeholder="Hadiah baru" required><input type="number" id="newRewCost" min="1" value="10" aria-label="Harga bintang"><button class="btn gold" type="submit">Tambah</button></form><p class="mute" style="font-size:14px">Hadiah <b>tambah waktu</b> berlaku hari itu saja (langsung hangus). Batas per hari kosong = tanpa batas.</p>`;
   }else if(tab==='guide'){
+    const ageBox=()=>S.kids.map(x=>{if(!x.born)return `<p class="mute">Isi <b>bulan lahir ${esc(x.name)}</b> di tab Anak supaya analisis disesuaikan dengan usianya.</p>`;
+      const m=ageM(x.born),L=limitAt(m),nx=m<24?24:m<72?72:null,[y,mo]=x.born.split('-').map(Number),nd=nx&&new Date(y,mo-1+nx,1);
+      const wb=baseOf('wk'),eb=baseOf('we'),wm=wkMax,em=weMax,cmp=(v,l)=>v==null?'tanpa batas':v<=l?`${fmtMin(v)} ✓`:`${fmtMin(v)}, <b>lebih ${fmtMin(v-l)}</b>`;
+      return `<h3>Untuk ${esc(x.name)} (${ageTxt(x.born)})</h3>
+<p>Batas pedoman yang berlaku sekarang: <b>${L?fmtMin(L)+'/hari':'tanpa layar'}</b>${m>=60&&m<72?' (AAP & IDAI: maks 1 jam sampai 5 tahun; pedoman Kanada/Australia sudah membolehkan 2 jam mulai 5 tahun, jadi 5 tahun adalah masa peralihan)':m>=72?' (Kanada/Australia; AAP tidak memberi angka pasti untuk 6+ tahun)':''}.${nd?` Mulai <b>${['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][nd.getMonth()]} ${nd.getFullYear()}</b> (usia ${nx/12} tahun) batasnya menjadi <b>${fmtMin(limitAt(nx))}/hari</b>; analisis ini berganti otomatis.`:''}</p>
+<ul><li>Jatah dasar hari biasa: ${cmp(wb,L)} · akhir pekan: ${cmp(eb,L)}</li>
+<li>Bila semua tambahan ditukar — hari biasa: ${cmp(wm,L)} · akhir pekan: ${cmp(em,L)}</li></ul>
+${L&&wm!=null&&wm>L?`<p><b>Saran:</b> supaya maksimal harian tetap ≤ ${fmtMin(L)}, ${wb<L?`batasi tambahan sampai ${fmtMin(L-wb)} di hari biasa (mis. +15 menit maks ${Math.max(0,Math.floor((L-wb)/15))}×, tanpa +30 menit dan TV di hari yang sama)`:'jatah dasar sudah mencapai batas, jadi tambahan sebaiknya jarang dipakai'}. Karena biaya semua tambahan (≈190 ★) lebih besar dari bintang maksimal sehari, batas atas ini jarang tercapai; cek riwayat tukar setiap minggu.</p>`:''}`}).join('');
     const C=cfgPlay(),nWe=(C.weDays||[]).length,sumK=kind=>{const L=S.rewards.filter(r=>r.kind===kind);return L.some(r=>!r.limit)?null:L.reduce((n,r)=>n+(+r.minutes||0)*r.limit,0)},gMax=sumK('game'),tMax=sumK('tv'),wkMax=gMax==null||tMax==null?null:baseOf('wk')+gMax+tMax,weMax=gMax==null||tMax==null?null:baseOf('we')+gMax+tMax;
     h=`<div class="guide"><h3>Panduan screen time (khusus orang tua)</h3>
 <p>Ringkasan pedoman kesehatan tentang lama anak boleh menatap layar untuk hiburan (HP, game, TV, tablet). Video call dengan keluarga dan belajar di sekolah umumnya tidak dihitung.</p>
@@ -480,6 +492,7 @@ ${r.kind?`<input type="number" min="1" max="240" data-rmin="${esc(r.id)}" value=
 <tr><td>6 tahun ke atas</td><td>Tanpa angka pasti; batas konsisten, tidak mengganggu tidur, gerak, dan waktu keluarga</td><td>AAP (Family Media Plan)</td></tr>
 </tbody></table></div>
 <p class="mute" style="font-size:14px">Catatan: beberapa media menyebut adaptasi IDAI 1,5 jam/hari untuk usia 6–12 tahun, tetapi angka ini belum ditemukan di dokumen resmi IDAI.</p>
+${ageBox()}
 <h3>Aturan saat ini di aplikasi</h3>
 <ul><li>Jatah dasar main HP/game: hari biasa <b>${fmtMin(baseOf('wk'))}</b>, akhir pekan (${nWe} hari) <b>${fmtMin(baseOf('we'))}</b>.</li>
 <li>Tambahan game/HP dari hadiah: maksimal <b>${gMax==null?'tanpa batas':fmtMin(gMax)}</b>/hari. Tambahan TV: maksimal <b>${tMax==null?'tanpa batas':fmtMin(tMax)}</b>/hari. Semua hangus hari itu.</li>
@@ -570,6 +583,7 @@ document.addEventListener('change',e=>{
   if(!par)return;touchPar();
   const t=e.target,d=t.dataset,v=t.value.trim();
   if(t.id==='pickKid'){editKid=v;renderSet();return}
+  if(d.kborn!==undefined){const k=S.kids.find(x=>x.id===d.kborn);if(/^\d{4}-\d{2}$/.test(v))k.born=v;else delete k.born;saveKid(k);renderSet();return}
   if(d.kname&&v){const k=S.kids.find(x=>x.id===d.kname);k.name=v;saveKid(k);render()}
   const ek=S.kids.find(x=>x.id===editKid);
   if(d.tname&&v){ek.tasks.find(x=>x.id===d.tname).name=v;saveKid(ek);render()}
