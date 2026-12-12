@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Stars">
+<meta name="theme-color" content="#4aa8ff">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Daily Stars</title>
+<meta name="description" content="Papan bintang harian untuk anak: anak menandai kebiasaan baik yang sudah dikerjakan, orang tua memverifikasinya dengan PIN, lalu bintang yang disetujui bisa ditukar hadiah. Ada mode orang tua untuk menyetujui atau menolak, grafik bintang mingguan, dan pengaturan rutinitas serta hadiah. Mirip reward chart, sticker chart, atau chore tracker keluarga.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--sky:light-dark(#4aa8ff,#10284a);--sky2:light-dark(#8fd0ff,#1a3a66);
+--bg:light-dark(#eaf6ff,#0b1a30);--card:light-dark(#fff,#132a4a);--ink:light-dark(#10223d,#eef5ff);
+--mute:light-dark(#5b6b84,#a3b6d3);--line:light-dark(#d7e6f5,#24406a);
+--gold:#ffc21a;--gold2:#ff9f0a;--coral:#ff5a5f;--soft:light-dark(#fff6d6,#2a3350);--wait:light-dark(#eef0ff,#22305a);--waitb:light-dark(#9aa6ff,#7d8cff);
+--par:light-dark(#2d3a8c,#1b2563)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--sky);color:#fff;padding-top:18px;padding-bottom:64px;position:relative;overflow:hidden;transition:background .3s}
+body.par header{background:var(--par)}
+header svg.sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between;position:relative;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo h1{font-size:clamp(32px,5vw,46px);font-weight:800;color:#fff}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:800;background:var(--card);color:var(--ink);display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.ghost{background:rgba(255,255,255,.2);color:#fff}
+.btn.gold{background:var(--gold);color:#3a2600}
+.btn.red{background:var(--coral);color:#fff}
+.btn.soft{background:var(--bg)}
+.btn.sm{min-height:40px;padding:0 12px;font-size:15px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.pmode{position:relative;margin-top:14px;display:none;align-items:center;gap:8px;font-weight:800;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 12px;width:fit-content}
+body.par .pmode{display:flex}
+.kids{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;position:relative}
+.kid{display:flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:6px 16px 6px 6px;min-height:52px;background:rgba(255,255,255,.22);color:#fff;font-weight:800}
+.kid[aria-pressed=true]{background:#fff;color:#10223d}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:"Baloo 2";font-size:20px;color:#fff;flex:none}
+.kid small{font-weight:700;opacity:.8}
+.dot{background:var(--coral);color:#fff;border-radius:99px;padding:0 8px;font-size:13px}
+main{margin-top:-44px;position:relative}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.main{display:grid;gap:20px}
+.card{background:var(--card);border-radius:24px;padding:clamp(16px,3vw,28px);box-shadow:0 10px 30px rgba(16,34,61,.12)}
+.ver{border:3px solid var(--waitb)}
+.ver .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.vi{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.vi:first-of-type{border-top:0}
+.vi .t{flex:1 1 180px}
+.vi .t b{display:block}
+.vi .t span{color:var(--mute);font-size:14px;font-weight:700}
+.vi .b{display:flex;gap:6px}
+.day{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.day h2{font-size:clamp(24px,3.4vw,32px);text-align:center}
+.day p{margin:2px 0 0;text-align:center;color:var(--mute);font-weight:700}
+.nav{width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-size:22px;font-weight:800;flex:none}
+.prog{margin:18px 0 6px;height:18px;border-radius:99px;background:var(--bg);overflow:hidden;display:flex}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .4s}
+.prog u{display:block;height:100%;background:var(--waitb);opacity:.5;transition:width .4s}
+.progt{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:800;color:var(--mute);font-size:15px}
+.tasks{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.task{width:100%;display:flex;align-items:center;gap:14px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:18px;padding:12px 14px;min-height:64px;transition:transform .15s}
+.task:active{transform:scale(.98)}
+.task.on{background:var(--soft);border-color:var(--gold)}
+.task.pe{background:var(--wait);border-color:var(--waitb);border-style:dashed}
+.chk{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);flex:none;display:grid;place-items:center}
+.on .chk{background:var(--gold);border-color:var(--gold2)}
+.pe .chk{background:var(--waitb);border-color:var(--waitb)}
+.task .nm{flex:1}
+.task .nm b{display:block;font-size:17px}
+.task .nm em{font-style:normal;font-size:13px;font-weight:800;color:var(--mute)}
+.on .nm b{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--gold2)}
+.stars{display:flex;gap:2px;flex:none}
+.side{display:grid;gap:20px}
+.bal{display:flex;align-items:center;gap:16px}
+.bal .n{font-family:"Baloo 2";font-size:clamp(48px,8vw,72px);font-weight:800;line-height:1}
+.bal p{margin:0;color:var(--mute);font-weight:700}
+h3{font-size:22px;margin-bottom:12px}
+.rw{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.rw:first-of-type{border-top:0}
+.rw span{flex:1;font-weight:700}
+.cost{display:flex;align-items:center;gap:4px;font-weight:800;flex:none}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:150px}
+.col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.col i{width:100%;max-width:38px;border-radius:10px 10px 4px 4px;background:var(--sky2);min-height:4px}
+.col.today i{background:var(--gold)}
+.col b{font-size:14px}.col small{font-size:13px;color:var(--mute);font-weight:700}
+.hist{list-style:none;margin:0;padding:0;font-size:15px}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px dashed var(--line)}
+.hist li:first-child{border-top:0}
+.mute{color:var(--mute)}
+footer{padding-top:28px;padding-bottom:40px;color:var(--mute);font-size:14px;text-align:center}
+.empty{text-align:center;padding:40px 16px}
+.empty h2{font-size:clamp(28px,4vw,40px);margin:12px 0 8px}
+.empty .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.ov{position:fixed;inset:0;background:rgba(8,20,40,.55);display:none;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:20}
+.ov.open{display:flex}
+.panel{background:var(--card);border-radius:24px;width:min(640px,100%);padding:clamp(16px,3vw,26px);margin:auto 0}
+.panel.pin{width:min(360px,100%);text-align:center}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.ph h2{font-size:30px}
+.pin h2{font-size:28px;margin:6px 0}
+.pin p{margin:0 0 14px;color:var(--mute);font-weight:700}
+.dots{display:flex;gap:14px;justify-content:center;margin:8px 0 6px}
+.dots i{width:18px;height:18px;border-radius:50%;border:3px solid var(--line)}
+.dots i.f{background:var(--par);border-color:var(--par)}
+.err{color:var(--coral);font-weight:800;min-height:24px;margin:4px 0}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.pad button{min-height:56px;border:0;border-radius:16px;background:var(--bg);font-size:24px;font-weight:800}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:800;background:var(--bg)}
+.tabs button[aria-selected=true]{background:var(--sky);color:#fff}
+.f{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.f input[type=text],.f input[type=number],.f select{min-height:44px;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+.f input[type=text]{flex:1 1 160px}
+.f input[type=number]{width:84px}
+.x{width:44px;height:44px;border-radius:12px;border:0;background:var(--bg);font-size:20px;font-weight:800;flex:none}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.colors button{width:40px;height:40px;border-radius:50%;border:3px solid transparent}
+.colors button[aria-pressed=true]{border-color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:14px;padding:10px 10px 10px 16px;display:none;align-items:center;gap:12px;font-weight:700;z-index:30;max-width:calc(100% - 32px)}
+#toast.open{display:flex}
+#toast button{background:var(--gold);color:#3a2600;border:0;border-radius:10px;min-height:40px;padding:0 12px;font-weight:800}
+#boom{position:fixed;inset:0;pointer-events:none;z-index:25;overflow:hidden}
+#boom svg{position:absolute;top:-40px;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.3}}
+.task .nm em.r{color:var(--coral)}
+.logo{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rejf{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.rejf input{flex:1 1 200px;min-height:40px;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+.rn{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:light-dark(#ffecec,#3a2030);font-weight:700;font-size:15px}
+.who{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.who .btn{min-width:120px;min-height:56px;font-size:18px}
+.who .btn[aria-pressed=true]{background:var(--par);color:#fff}
+.pin.choosing .dots,.pin.choosing .pad,.pin.choosing .err{display:none}
+#whoBox{display:none}.pin.choosing #whoBox{display:block}
+.cheer{margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--soft);font-weight:800;text-align:center;display:none}
+.cheer.show{display:block}
+@media(prefers-reduced-motion:reduce){#boom{display:none}.prog i,.prog u,.task,header{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+<svg class="sky" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 40">
+<circle cx="88" cy="8" r="14" fill="#fff" opacity=".12"/><circle cx="88" cy="8" r="9" fill="#fff" opacity=".12"/>
+<ellipse cx="12" cy="40" rx="30" ry="8" fill="#fff" opacity=".14"/><ellipse cx="60" cy="42" rx="40" ry="7" fill="#fff" opacity=".1"/>
+</svg>
+<div class="wrap">
+<div class="top">
+<div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.3 6.9.9-5 4.8 1.2 6.8L12 17.3l-6.1 3.3 1.2-6.8-5-4.8 6.9-.9z" fill="#ffc21a" stroke="#ff9f0a" stroke-width="1.2" stroke-linejoin="round"/></svg><h1>Daily Stars</h1></div>
+<div class="acts" id="acts"></div>
+</div>
+<div class="pmode"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Mode orang tua aktif<span id="pmw"></span></div>
+<div class="kids" id="kids"></div>
+</div>
+</header>
+<main class="band"><div class="wrap" id="app"><div class="card empty"><p class="mute">Memuat…</p></div></div></main>
+<footer class="band"><div class="wrap" id="note">Data tersimpan di perangkat ini.</div></footer>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="setT"><div class="panel">
+<div class="ph"><h2 id="setT">Pengaturan</h2><button class="x" id="closeSet" type="button" aria-label="Tutup">×</button></div>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div id="setBody"></div>
+</div></div>
+<div class="ov" id="pinOv" role="dialog" aria-modal="true" aria-labelledby="pinT"><div class="panel pin">
+<div class="ph" style="justify-content:flex-end;margin:0"><button class="x" id="closePin" type="button" aria-label="Tutup">×</button></div>
+<h2 id="pinT">Masukkan PIN</h2><p id="pinS">PIN orang tua</p>
+<div class="dots" id="dots"></div><div class="err" id="pinE" role="alert"></div>
+<div class="pad" id="pad"></div>
+<div id="whoBox"><div class="who"><button class="btn soft" type="button" data-who="Ayah">Ayah</button><button class="btn soft" type="button" data-who="Bunda">Bunda</button></div><p style="font-size:14px">Dipilih sekali per HP. Bisa diganti di Atur → Perangkat.</p></div>
+</div></div>
+<div id="toast" role="status"><span id="toastT"></span><button id="undo" type="button">Batalkan</button></div>
+<div id="boom" aria-hidden="true"></div>
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+{
+const COLORS=['#ff5a5f','#ff9f0a','#2bb673','#4aa8ff','#8a5cf6','#ff6fb5','#14b8c4'];
+const DAYS=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const MON=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const LS='dailystars.v1';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const shift=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+const fmt=k=>{const d=parse(k);return DAYS[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]};
+const star=(s,on)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.3 6.9.9-5 4.8 1.2 6.8L12 17.3l-6.1 3.3 1.2-6.8-5-4.8 6.9-.9z" fill="${on?'#ffc21a':'none'}" stroke="${on?'#ff9f0a':'currentColor'}" stroke-opacity="${on?1:.35}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const CHECK='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CLOCK='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M12 8v4.5l3 2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+const LOCK='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+
+/* kid: {id,name,color,order,tasks:[{id,name,stars}],log:{date:[taskId]} (disetujui),pend:{date:[taskId]} (menunggu),spent:[...],req:[...],past:{taskId:stars}} */
+let S={kids:[],rewards:[],pin:''};
+let cur=null,day=key(new Date()),mode='local',db=null,loaded=false,tab='kids',editKid=null,undoFn=null,toastT=0,par=false,parT=0;
+const LSD='dailystars.device',LSW='dailystars.who';
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+let kidDev=lsGet(LSD)==='kid',who=lsGet(LSW),rejecting=null,need=false;
+let pinStep=null,pinBuf='',pinFirst='';
+const timers={};
+
+const fix=k=>{k.log=k.log||{};k.pend=k.pend||{};k.spent=k.spent||[];k.req=k.req||[];k.tasks=k.tasks||[];k.by=k.by||{};k.rej=k.rej||{};k.rnote=k.rnote||[];return k};
+const tStars=(k,id)=>k.tasks.find(x=>x.id===id)?.stars??k.past?.[id]??1;
+function earned(k){let n=0;for(const d in k.log)for(const id of k.log[d])n+=tStars(k,id);return n}
+const dayStars=(k,d,src='log')=>(k[src][d]||[]).reduce((n,id)=>n+tStars(k,id),0);
+const balance=k=>earned(k)-k.spent.reduce((n,s)=>n+s.cost,0);
+const reserved=k=>k.req.reduce((n,s)=>n+s.cost,0);
+const pendCount=k=>Object.values(k.pend).reduce((n,a)=>n+a.length,0)+k.req.length;
+const kid=()=>S.kids.find(k=>k.id===cur)||S.kids[0];
+
+function render(){
+  document.body.classList.toggle('par',par);
+  $('#acts').innerHTML=par?`<button class="btn ghost" type="button" id="openSet">Atur</button><button class="btn gold" type="button" id="exitPar">${LOCK}Kunci</button>`:kidDev?'':`<button class="btn ghost" type="button" id="enterPar">${LOCK}Orang tua</button>`;
+  $('#pmw').textContent=who?' · '+who:'';
+  const ks=[...S.kids].sort((a,b)=>(a.order||0)-(b.order||0));
+  if(!S.kids.find(k=>k.id===cur))cur=ks[0]?.id||null;
+  $('#kids').innerHTML=ks.length>1||par?ks.map(k=>{const p=pendCount(k);return `<button class="kid" type="button" data-kid="${esc(k.id)}" aria-pressed="${k.id===cur}"><span class="av" style="background:${esc(k.color)}">${esc((k.name||'?').trim()[0]?.toUpperCase()||'?')}</span>${esc(k.name)} <small>★ ${balance(k)}</small>${par&&p?`<span class="dot">${p}</span>`:''}</button>`}).join(''):ks.map(k=>`<div class="kid" aria-pressed="true" style="cursor:default"><span class="av" style="background:${esc(k.color)}">${esc((k.name||'?').trim()[0]?.toUpperCase()||'?')}</span>${esc(k.name)} <small>★ ${balance(k)}</small></div>`).join('');
+  const app=$('#app');
+  const ki=$('#rejNote'),kv=ki?.value,kf=ki&&document.activeElement===ki;
+  if(!loaded){app.innerHTML='<div class="card empty"><p class="mute">Memuat…</p></div>';return}
+  if(need){if(!$('#famJoin'))app.innerHTML=connectCard();return}
+  const k=kid();
+  if(!k){
+    app.innerHTML=`<div class="card empty">${star(84,true)}<h2>Mulai kumpulkan bintang!</h2><p class="mute">Masuk ke mode orang tua untuk menambahkan anak, rutinitas, dan hadiah.</p><div class="row"><button class="btn gold" type="button" id="${par?'addFirst':'enterPar'}">${par?'Tambah anak':LOCK+'Masuk mode orang tua'}</button></div></div>`;
+    return;
+  }
+  const today=key(new Date()),d=parse(day);
+  const done=k.log[day]||[],pend=k.pend[day]||[];
+  const total=k.tasks.reduce((n,t)=>n+t.stars,0),got=dayStars(k,day),wait=dayStars(k,day,'pend');
+  const pct=total?Math.min(100,Math.round(got/total*100)):0,wpct=total?Math.min(100-pct,Math.round(wait/total*100)):0;
+  const label=day===today?'Hari ini':day===shift(today,-1)?'Kemarin':DAYS[d.getDay()];
+  const week=[...Array(7)].map((_,i)=>shift(today,i-6));
+  const wv=week.map(w=>dayStars(k,w)),wmax=Math.max(total,...wv,1);
+  const bal=balance(k),avail=bal-reserved(k);
+
+  /* kartu verifikasi */
+  let ver='';
+  if(par){
+    const items=[];
+    for(const dd of Object.keys(k.pend).sort())for(const id of k.pend[dd]){const t=k.tasks.find(x=>x.id===id);if(t)items.push(`<div class="vi"><div class="t"><b>${esc(t.name)}</b><span>${fmt(dd)} · +${t.stars} ★</span></div>${rejecting==='t:'+dd+'|'+id?rejForm():`<div class="b"><button class="btn soft sm" type="button" data-rej="${esc(dd)}|${esc(id)}">Tolak</button><button class="btn gold sm" type="button" data-ok="${esc(dd)}|${esc(id)}">Setujui</button></div>`}</div>`)}
+    for(const r of k.req)items.push(`<div class="vi"><div class="t"><b>Minta hadiah: ${esc(r.name)}</b><span>${fmt(r.date)} · −${r.cost} ★</span></div>${rejecting==='r:'+r.id?rejForm():`<div class="b"><button class="btn soft sm" type="button" data-rrej="${esc(r.id)}">Tolak</button><button class="btn gold sm" type="button" data-rok="${esc(r.id)}">Berikan</button></div>`}</div>`);
+    ver=`<section class="card ver"><div class="hd"><h3 style="margin:0">Perlu verifikasi</h3>${items.length>1?'<button class="btn gold sm" type="button" id="okAll">Setujui semua</button>':''}</div>${items.join('')||`<p class="mute" style="margin:0">Tidak ada yang menunggu. Ketuk rutinitas di bawah untuk memberi atau mencabut bintang langsung.</p>`}</section>`;
+  }
+
+  const rw=S.rewards.map(r=>{const asked=k.req.some(q=>q.rid===r.id);
+    const b=par?`<button class="btn gold" type="button" data-give="${esc(r.id)}" ${bal<r.cost?'disabled':''}>Tukar</button>`:asked?`<button class="btn soft" type="button" disabled>Menunggu</button>`:`<button class="btn gold" type="button" data-ask="${esc(r.id)}" ${avail<r.cost?'disabled':''}>Minta</button>`;
+    return `<div class="rw"><span>${esc(r.name)}</span><span class="cost">${star(18,true)}${r.cost}</span>${b}</div>`}).join('')||`<p class="mute">Belum ada hadiah.${par?' Tambahkan lewat Atur.':''}</p>`;
+  const lim=shift(today,-7),rn=k.rnote.filter(n=>n.date>=lim).slice(-3).reverse().map(n=>`<p class="rn">Permintaan ${esc(n.name)} ditolak ${esc(n.by)}${n.note?': '+esc(n.note):''}</p>`).join('');
+  const hist=[...k.spent].reverse().slice(0,6).map(s=>{const sd=parse(s.date);return `<li><span>${esc(s.name)} <span class="mute">· ${sd.getDate()} ${MON[sd.getMonth()]}${s.by?' · dari '+esc(s.by):''}</span></span><b>−${s.cost} ★</b></li>`}).join('');
+  const tasks=k.tasks.map(t=>{const on=done.includes(t.id),pe=pend.includes(t.id);
+    const by=k.by[day]?.[t.id],rj=!on&&!pe&&k.rej[day]?.[t.id];
+    const st=on?'Disetujui'+(by?' '+esc(by):''):pe?(par?'Menunggu · ketuk untuk setujui':'Menunggu verifikasi'):rj?'Ditolak '+esc(rj.by)+(rj.note?': '+esc(rj.note):'')+(par?'':' · coba lagi ya'):'';
+    return `<li><button class="task ${on?'on':pe?'pe':''}" type="button" data-task="${esc(t.id)}" aria-pressed="${on||pe}" ${on&&!par?'aria-disabled="true"':''}><span class="chk">${on?CHECK:pe?CLOCK:''}</span><span class="nm"><b>${esc(t.name)}</b>${st?`<em class="${rj?'r':''}">${st}</em>`:''}</span><span class="stars">${[...Array(t.stars)].map(()=>star(22,on)).join('')}</span></button></li>`}).join('');
+
+  app.innerHTML=`<div class="grid"><div class="main">${ver}
+<section class="card" aria-labelledby="dT">
+<div class="day"><button class="nav" type="button" id="prev" aria-label="Hari sebelumnya">‹</button><div><h2 id="dT">${label}</h2><p>${fmt(day)} ${d.getFullYear()}</p></div><button class="nav" type="button" id="next" aria-label="Hari berikutnya" ${day>=today?'disabled style="opacity:.3"':''}>›</button></div>
+<div class="prog"><i style="width:${pct}%"></i><u style="width:${wpct}%"></u></div>
+<div class="progt"><span>${got} dari ${total} bintang${wait?` · ${wait} menunggu`:''}</span><span>${pct}%</span></div>
+<ul class="tasks">${tasks||`<li class="mute">Belum ada rutinitas.${par?' Tambahkan lewat Atur.':' Minta orang tua menambahkannya.'}</li>`}</ul>
+<div class="cheer ${total&&got>=total?'show':''}">Hebat, ${esc(k.name)}! Semua bintang ${label.toLowerCase()} sudah terkumpul.</div>
+${!par&&k.tasks.length?'<p class="mute" style="margin:14px 0 0;font-size:14px">Sudah dikerjakan? Ketuk rutinitasnya, lalu minta orang tua memeriksa.</p>':''}
+</section></div>
+<div class="side">
+<section class="card"><div class="bal">${star(72,true)}<div><div class="n">${bal}</div><p>bintang bisa ditukar · total ${earned(k)} terkumpul${reserved(k)?` · ${reserved(k)} sedang diminta`:''}</p></div></div></section>
+<section class="card"><h3>Tukar hadiah</h3>${rn}${rw}</section>
+<section class="card"><h3>7 hari terakhir</h3><div class="week">${week.map((w,i)=>`<div class="col ${w===today?'today':''}"><b>${wv[i]}</b><i style="height:${Math.max(3,wv[i]/wmax*100)}%"></i><small>${DAYS[parse(w).getDay()].slice(0,3)}</small></div>`).join('')}</div></section>
+${hist?`<section class="card"><h3>Riwayat tukar</h3><ul class="hist">${hist}</ul></section>`:''}
+</div></div>`;
+  const ni=$('#rejNote');if(ni){if(kv!=null)ni.value=kv;if(kf||kv==null)ni.focus()}
+}
+function rejForm(){return `<form class="rejf" id="rejF"><input type="text" id="rejNote" maxlength="120" placeholder="Alasan untuk ${esc(kid().name)} (boleh kosong)" aria-label="Alasan menolak"><button class="btn soft sm" type="button" id="rejCancel">Batal</button><button class="btn red sm" type="submit">Tolak</button></form>`}
+
+/* ---------- saving ---------- */
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function saveKid(k){
+  if(mode!=='db'){saveLocal();return}
+  clearTimeout(timers[k.id]);
+  timers[k.id]=setTimeout(()=>{const x=S.kids.find(y=>y.id===k.id);if(!x){delete timers[k.id];return}
+    db.doc('kids/'+x.id).set(JSON.parse(JSON.stringify(x))).catch(fail).finally(()=>delete timers[k.id])},500);
+}
+function saveApp(){
+  if(mode!=='db'){saveLocal();return}
+  clearTimeout(timers.r);
+  timers.r=setTimeout(()=>Promise.all([db.doc('app/rewards').set({list:JSON.parse(JSON.stringify(S.rewards))}),db.doc('app/settings').set({pin:S.pin})]).catch(fail).finally(()=>delete timers.r),500);
+}
+function delKid(id){if(mode==='db')db.doc('kids/'+id).delete().catch(fail);else saveLocal()}
+function fail(){toast('Gagal menyimpan. Coba lagi nanti.')}
+
+/* ---------- actions ---------- */
+const rm=(o,d,id)=>{const a=o[d];if(!a)return;const i=a.indexOf(id);if(i>=0)a.splice(i,1);if(!a.length)delete o[d]};
+const add=(o,d,id)=>{(o[d]||(o[d]=[])).includes(id)||o[d].push(id)};
+const byName=()=>who||'Orang tua';
+function approve(k,d,id){rm(k.pend,d,id);add(k.log,d,id);(k.by[d]||(k.by[d]={}))[id]=byName();clearRej(k,d,id)}
+function clearRej(k,d,id){if(k.rej[d]){delete k.rej[d][id];if(!Object.keys(k.rej[d]).length)delete k.rej[d]}}
+function unapprove(k,d,id){rm(k.log,d,id);if(k.by[d]){delete k.by[d][id];if(!Object.keys(k.by[d]).length)delete k.by[d]}}
+function toggle(id){
+  const k=kid(),on=(k.log[day]||[]).includes(id),pe=(k.pend[day]||[]).includes(id);
+  if(par){
+    if(on)unapprove(k,day,id);else{approve(k,day,id);celebrate(k)}
+  }else{
+    if(on){toast('Sudah disetujui orang tua.');return}
+    if(pe)rm(k.pend,day,id);else{add(k.pend,day,id);clearRej(k,day,id);boom(5)}
+  }
+  saveKid(k);render();
+}
+function celebrate(k){const l=k.log[day]||[];boom(k.tasks.length&&k.tasks.every(t=>l.includes(t.id))?40:8)}
+function give(k,r,date){k.spent.push({id:uid(),name:r.name,cost:r.cost,date:date||key(new Date()),by:byName()})}
+function boom(n){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const b=$('#boom');
+  for(let i=0;i<n;i++){const w=document.createElement('div');w.innerHTML=star(14+Math.random()*22,true);const s=w.firstChild;s.style.left=Math.random()*100+'vw';s.style.animationDelay=Math.random()*.5+'s';b.appendChild(s);setTimeout(()=>s.remove(),2600)}
+}
+function toast(t,fn){
+  $('#toastT').textContent=t;undoFn=fn||null;$('#undo').textContent='Batalkan';$('#undo').style.display=fn?'':'none';
+  $('#toast').classList.add('open');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('open'),6000);
+}
+const snap=k=>JSON.parse(JSON.stringify(k));
+const restore=(old)=>{const i=S.kids.findIndex(x=>x.id===old.id);if(i>=0)S.kids[i]=old;saveKid(old);render()};
+function newKid(name,color){return fix({id:uid(),name,color,order:Date.now()})}
+
+/* ---------- parent mode / PIN ---------- */
+function touchPar(){clearTimeout(parT);if(par)parT=setTimeout(()=>{par=false;$('#ov').classList.remove('open');render();toast('Mode orang tua terkunci otomatis.')},10*60*1000)}
+function unlock(msg){par=true;touchPar();render();if(!who&&!kidDev){$('#pinT').textContent='Siapa yang memakai HP ini?';$('#pinS').textContent='Supaya tercatat siapa yang menyetujui';$('#pinOv .panel').classList.add('choosing');return}$('#pinOv').classList.remove('open');toast(msg)}
+function openPin(step){$('#pinOv .panel').classList.remove('choosing');pinStep=step;pinBuf='';pinFirst='';$('#pinE').textContent='';drawPin();$('#pinOv').classList.add('open');$('#pad button')?.focus()}
+function drawPin(){
+  const t={enter:['Masukkan PIN','PIN orang tua untuk verifikasi'],new:['Buat PIN','4 angka, hanya untuk orang tua'],confirm:['Ulangi PIN','Ketik sekali lagi'],old:['PIN lama','Masukkan PIN saat ini'],change:['PIN baru','4 angka']}[pinStep];
+  $('#pinT').textContent=t[0];$('#pinS').textContent=t[1];
+  $('#dots').innerHTML=[0,1,2,3].map(i=>`<i class="${i<pinBuf.length?'f':''}"></i>`).join('');
+  if(!$('#pad').children.length)$('#pad').innerHTML=[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(n=>n===''?'<span></span>':`<button type="button" data-pin="${n}" aria-label="${n==='⌫'?'Hapus':n}">${n}</button>`).join('');
+}
+function pinKey(n){
+  if(n==='⌫'){pinBuf=pinBuf.slice(0,-1);drawPin();return}
+  if(pinBuf.length>=4)return;pinBuf+=n;$('#pinE').textContent='';drawPin();
+  if(pinBuf.length<4)return;
+  const v=pinBuf;pinBuf='';
+  setTimeout(()=>{
+    if(pinStep==='enter'||pinStep==='old'){
+      if(v===S.pin){if(pinStep==='old'){pinStep='change';drawPin();return}unlock('Mode orang tua aktif.')}
+      else{$('#pinE').textContent='PIN salah';drawPin()}
+    }else if(pinStep==='new'||pinStep==='change'){pinFirst=v;pinStep='confirm';drawPin()}
+    else if(pinStep==='confirm'){
+      if(v===pinFirst){S.pin=v;saveApp();unlock('PIN tersimpan. Mode orang tua aktif.')}
+      else{pinStep=S.pin&&par?'change':'new';pinFirst='';$('#pinE').textContent='PIN tidak sama, ulangi';drawPin()}
+    }
+  },150);
+}
+
+/* ---------- settings ---------- */
+function openSet(t){tab=t||tab;editKid=editKid&&S.kids.find(k=>k.id===editKid)?editKid:cur;$('#ov').classList.add('open');renderSet();}
+function renderSet(){
+  const tabsDef=[['kids','Anak'],['tasks','Rutinitas'],['rewards','Hadiah'],['pin','PIN'],['dev','Perangkat']];
+  $('#tabs').innerHTML=tabsDef.map(([v,l])=>`<button type="button" role="tab" data-tab="${v}" aria-selected="${tab===v}">${l}</button>`).join('');
+  const k=S.kids.find(x=>x.id===editKid);
+  const pick=S.kids.length>1?`<div class="f"><select id="pickKid" aria-label="Pilih anak">${S.kids.map(x=>`<option value="${esc(x.id)}" ${x.id===editKid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:'';
+  let h='';
+  if(tab==='kids'){
+    h=S.kids.map(x=>`<div class="f"><span class="av" style="background:${esc(x.color)}">${esc((x.name||'?')[0].toUpperCase())}</span><input type="text" id="kn-${esc(x.id)}" data-kname="${esc(x.id)}" value="${esc(x.name)}" aria-label="Nama anak"><button class="x" type="button" data-kdel="${esc(x.id)}" aria-label="Hapus ${esc(x.name)}">×</button></div><div class="colors" style="margin:0 0 14px 48px">${COLORS.map(c=>`<button type="button" style="background:${c}" data-kcol="${esc(x.id)}" data-c="${c}" aria-label="Warna" aria-pressed="${x.color===c}"></button>`).join('')}</div>`).join('');
+    h+=`<form class="f" id="addKid"><input type="text" id="newKidName" placeholder="Nama anak baru" required><button class="btn gold" type="submit">Tambah</button></form>`;
+  }else if(tab==='tasks'){
+    h=k?pick+k.tasks.map(t=>`<div class="f"><input type="text" id="tn-${esc(t.id)}" data-tname="${esc(t.id)}" value="${esc(t.name)}" aria-label="Nama rutinitas"><select data-tstar="${esc(t.id)}" aria-label="Jumlah bintang">${[1,2,3,4,5].map(n=>`<option value="${n}" ${t.stars===n?'selected':''}>${n} ★</option>`).join('')}</select><button class="x" type="button" data-tdel="${esc(t.id)}" aria-label="Hapus">×</button></div>`).join('')+`<form class="f" id="addTask"><input type="text" id="newTask" placeholder="Rutinitas baru, mis. Sholat Subuh" required><select id="newTaskStar" aria-label="Bintang">${[1,2,3,4,5].map(n=>`<option value="${n}">${n} ★</option>`).join('')}</select><button class="btn gold" type="submit">Tambah</button></form>`:'<p class="mute">Tambahkan anak dulu.</p>';
+  }else if(tab==='rewards'){
+    h=S.rewards.map(r=>`<div class="f"><input type="text" id="rn-${esc(r.id)}" data-rname="${esc(r.id)}" value="${esc(r.name)}" aria-label="Nama hadiah"><input type="number" min="1" data-rcost="${esc(r.id)}" value="${r.cost}" aria-label="Harga bintang"><button class="x" type="button" data-rdel="${esc(r.id)}" aria-label="Hapus">×</button></div>`).join('')+`<form class="f" id="addRew"><input type="text" id="newRew" placeholder="Hadiah baru" required><input type="number" id="newRewCost" min="1" value="10" aria-label="Harga bintang"><button class="btn gold" type="submit">Tambah</button></form><p class="mute" style="font-size:14px">Angka = jumlah bintang untuk menukar hadiah.</p>`;
+  }else if(tab==='dev'){
+    h=`<p><b>Siapa yang memakai perangkat ini?</b> Nama ini dicatat saat menyetujui rutinitas atau memberikan hadiah.</p><div class="who" style="justify-content:flex-start">${['Ayah','Bunda'].map(n=>`<button class="btn soft" type="button" data-who="${n}" aria-pressed="${who===n}">${n}</button>`).join('')}</div>
+<p style="margin-top:20px"><b>Perangkat anak</b><br>${kidDev?'Perangkat ini sedang menjadi perangkat anak: tombol Orang tua disembunyikan.':'Pakai di iPad anak: tombol Orang tua disembunyikan, jadi anak tidak bisa mencoba-coba PIN.'} Untuk masuk mode orang tua di perangkat anak, <b>tekan dan tahan logo bintang selama 3 detik</b>.</p>
+<button class="btn ${kidDev?'soft':'gold'}" type="button" id="kidDev">${kidDev?'Jadikan perangkat biasa':'Jadikan perangkat anak'}</button>
+${fam?`<p style="margin-top:20px"><b>Kode keluarga</b><br><span style="font-size:24px;font-weight:800;letter-spacing:.08em">${esc(fam)}</span><br><span class="mute">Masukkan kode ini di perangkat lain, atau kirim link-nya.</span></p><div class="f"><button class="btn gold" type="button" id="copyLink">Salin link keluarga</button><button class="btn soft" type="button" id="leaveFam">Putuskan perangkat ini</button></div><div class="f"><input type="text" id="famLink" readonly aria-label="Link keluarga" placeholder="Link muncul di sini kalau tidak bisa disalin otomatis"></div>`:''}`;
+  }else{
+    h=`<p>PIN dipakai untuk masuk mode orang tua: menyetujui rutinitas, memberikan hadiah, dan mengubah pengaturan. Mode ini terkunci lagi otomatis setelah 10 menit tidak dipakai.</p><button class="btn gold" type="button" id="chgPin">Ganti PIN</button>`;
+  }
+  $('#setBody').innerHTML=h;
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  touchPar();
+  const d=t.dataset;
+  if(d.pin!==undefined){pinKey(d.pin);return}
+  if(d.who&&par){who=d.who;lsSet(LSW,who);render();if($('#pinOv').classList.contains('open')){$('#pinOv').classList.remove('open');toast('Mode orang tua aktif · '+who)}else renderSet();return}
+  if(t.id==='kidDev'&&par){kidDev=!kidDev;lsSet(LSD,kidDev?'kid':'');if(kidDev){par=false;clearTimeout(parT);$('#ov').classList.remove('open');toast('Perangkat ini sekarang perangkat anak.')}else renderSet();render();return}
+  if(t.id==='rejCancel'){rejecting=null;render();return}
+  if(d.kid){cur=d.kid;render()}
+  else if(d.task)toggle(d.task);
+  else if(d.ask){const k=kid(),r=S.rewards.find(x=>x.id===d.ask);if(!r||balance(k)-reserved(k)<r.cost)return;k.req.push({id:uid(),rid:r.id,name:r.name,cost:r.cost,date:key(new Date())});saveKid(k);render();toast('Permintaan dikirim ke orang tua.')}
+  else if(d.give&&par){const k=kid(),r=S.rewards.find(x=>x.id===d.give);if(!r||balance(k)<r.cost)return;const old=snap(k);give(k,r);saveKid(k);render();boom(30);toast(`${k.name} mendapat: ${r.name}`,()=>restore(old))}
+  else if(par&&d.rej){rejecting='t:'+d.rej;render()}
+  else if(par&&d.rrej){rejecting='r:'+d.rrej;render()}
+  else if(par&&d.ok){const k=kid(),[dd,id]=d.ok.split('|'),old=snap(k);approve(k,dd,id);boom(8);saveKid(k);render();toast('Disetujui.',()=>restore(old))}
+  else if(par&&d.rok){const k=kid(),q=k.req.find(x=>x.id===d.rok),old=snap(k);if(!q)return;
+    if(balance(k)<q.cost){toast('Bintang tidak cukup.');return}
+    k.req=k.req.filter(x=>x.id!==q.id);give(k,q);boom(30);saveKid(k);render();toast(`${q.name} diberikan.`,()=>restore(old))}
+  else if(t.id==='okAll'&&par){const k=kid(),old=snap(k);for(const dd of Object.keys(k.pend))for(const id of [...k.pend[dd]])if(k.tasks.some(x=>x.id===id))approve(k,dd,id);
+    for(const q of [...k.req])if(balance(k)>=q.cost){k.req=k.req.filter(x=>x.id!==q.id);give(k,q)}
+    saveKid(k);render();boom(40);toast('Semua disetujui.',()=>restore(old))}
+  else if(t.id==='prev'){day=shift(day,-1);render()}
+  else if(t.id==='next'){if(day<key(new Date()))day=shift(day,1);render()}
+  else if(t.id==='enterPar')openPin(S.pin?'enter':'new');
+  else if(t.id==='exitPar'){par=false;clearTimeout(parT);$('#ov').classList.remove('open');render()}
+  else if(t.id==='closePin')$('#pinOv').classList.remove('open');
+  else if(t.id==='chgPin'){$('#ov').classList.remove('open');openPin('old')}
+  else if(t.id==='addFirst'&&par)openSet('kids');
+  else if(t.id==='openSet'&&par)openSet();
+  else if(t.id==='closeSet')$('#ov').classList.remove('open');
+  else if(t.id==='undo'){undoFn&&undoFn();undoFn=null;$('#toast').classList.remove('open')}
+  else if(!par)return;
+  else if(d.tab){tab=d.tab;renderSet()}
+  else if(d.kcol){const k=S.kids.find(x=>x.id===d.kcol);k.color=d.c;saveKid(k);render();renderSet()}
+  else if(d.kdel){
+    if(t.dataset.sure){const i=S.kids.findIndex(x=>x.id===d.kdel),[k]=S.kids.splice(i,1);delKid(k.id);render();renderSet();
+      toast(`${k.name} dihapus`,()=>{S.kids.push(k);saveKid(k);render();renderSet()})}
+    else{t.dataset.sure=1;t.textContent='Yakin?';t.style.width='auto';t.style.padding='0 10px';t.style.background='var(--coral)';t.style.color='#fff'}
+  }
+  else if(d.tdel){const k=S.kids.find(x=>x.id===editKid),i=k.tasks.findIndex(x=>x.id===d.tdel),[tk]=k.tasks.splice(i,1);
+    (k.past||(k.past={}))[tk.id]=tk.stars;saveKid(k);render();renderSet();
+    toast(`"${tk.name}" dihapus`,()=>{k.tasks.splice(i,0,tk);saveKid(k);render();renderSet()})}
+  else if(d.rdel){const i=S.rewards.findIndex(x=>x.id===d.rdel),[r]=S.rewards.splice(i,1);saveApp();render();renderSet();
+    toast(`"${r.name}" dihapus`,()=>{S.rewards.splice(i,0,r);saveApp();render();renderSet()})}
+});
+document.addEventListener('change',e=>{
+  if(!par)return;touchPar();
+  const t=e.target,d=t.dataset,v=t.value.trim();
+  if(t.id==='pickKid'){editKid=v;renderSet();return}
+  if(d.kname&&v){const k=S.kids.find(x=>x.id===d.kname);k.name=v;saveKid(k);render()}
+  const ek=S.kids.find(x=>x.id===editKid);
+  if(d.tname&&v){ek.tasks.find(x=>x.id===d.tname).name=v;saveKid(ek);render()}
+  if(d.tstar){ek.tasks.find(x=>x.id===d.tstar).stars=+v;saveKid(ek);render()}
+  if(d.rname&&v){S.rewards.find(x=>x.id===d.rname).name=v;saveApp();render()}
+  if(d.rcost&&+v>0){S.rewards.find(x=>x.id===d.rcost).cost=Math.round(+v);saveApp();render()}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();if(!par)return;touchPar();const f=e.target;
+  if(f.id==='rejF'&&rejecting){const k=kid(),old=snap(k),note=$('#rejNote').value.trim().slice(0,120),r=rejecting;rejecting=null;
+    if(r.startsWith('t:')){const[dd,id]=r.slice(2).split('|');rm(k.pend,dd,id);(k.rej[dd]||(k.rej[dd]={}))[id]={note,by:byName()}}
+    else{const q=k.req.find(x=>x.id===r.slice(2));if(q){k.req=k.req.filter(x=>x.id!==q.id);k.rnote.push({id:uid(),name:q.name,note,by:byName(),date:key(new Date())});k.rnote=k.rnote.slice(-10)}}
+    saveKid(k);render();toast('Ditolak.',()=>restore(old));return}
+  if(f.id==='addKid'){const n=$('#newKidName').value.trim();if(!n)return;const k=newKid(n,COLORS[S.kids.length%COLORS.length]);S.kids.push(k);cur=editKid=k.id;saveKid(k);render();renderSet();$('#newKidName').focus()}
+  if(f.id==='addTask'){const k=S.kids.find(x=>x.id===editKid),n=$('#newTask').value.trim();if(!n)return;k.tasks.push({id:uid(),name:n,stars:+$('#newTaskStar').value});saveKid(k);render();renderSet();$('#newTask').focus()}
+  if(f.id==='addRew'){const n=$('#newRew').value.trim(),c=Math.round(+$('#newRewCost').value);if(!n||!(c>0))return;S.rewards.push({id:uid(),name:n,cost:c});saveApp();render();renderSet();$('#newRew').focus()}
+});
+for(const id of['#ov','#pinOv'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('open')});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('#ov').classList.remove('open');$('#pinOv').classList.remove('open')}
+  if($('#pinOv').classList.contains('open')){if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('⌫')}
+});
+
+{let lp=0;const lg=$('.logo'),stop=()=>clearTimeout(lp);
+  lg.addEventListener('pointerdown',()=>{if(par||!kidDev)return;lp=setTimeout(()=>openPin(S.pin?'enter':'new'),3000)});
+  for(const ev of['pointerup','pointerleave','pointercancel'])lg.addEventListener(ev,stop);
+  lg.addEventListener('contextmenu',e=>e.preventDefault())}
+/* ---------- boot ---------- */
+const LSF='dailystars.fam',ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const normFam=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12).replace(/(.{4})(?=.)/g,'$1-');
+const newFam=()=>{const a=new Uint32Array(12);crypto.getRandomValues(a);return normFam([...a].map(n=>ABC[n%32]).join(''))};
+let fam='',fs=null,unsub=[];
+function startSync(code){
+  fam=code;lsSet(LSF,code);unsub.forEach(u=>u());unsub=[];
+  const base='families/'+code+'/';
+  db={doc:x=>fs.doc(base+x),collection:x=>fs.collection(base+x)};
+  mode='db';need=false;loaded=false;S={kids:[],rewards:[],pin:''};render();
+  $('#note').textContent='Data tersimpan online (Firebase) dan sinkron ke semua perangkat dengan kode keluarga yang sama.';
+  let gotK=false,gotR=false,gotP=false;
+  const lt=setTimeout(()=>{if(!loaded){loaded=true;render();toast('Koneksi lambat. Data akan muncul setelah tersambung.')}},10000);
+  const ready=()=>{if(gotK&&gotR&&gotP&&!loaded){loaded=true;clearTimeout(lt)}if(loaded)render()};
+  const err=e=>{console.error(e);toast('Tidak bisa membaca data. Periksa internet atau aturan Firebase.')};
+  unsub.push(db.collection('kids').onSnapshot(s=>{
+    const nk=s.docs.map(x=>fix({...JSON.parse(JSON.stringify(x.data())),id:x.id})).map(k=>{const p=S.kids.find(y=>y.id===k.id);return timers[k.id]&&p?p:k});
+    for(const k of S.kids)if(timers[k.id]&&!nk.some(y=>y.id===k.id))nk.push(k);
+    S.kids=nk;
+    gotK=true;ready();
+    if($('#ov').classList.contains('open')&&!$('#ov').contains(document.activeElement))renderSet();
+  },e=>{gotK=true;ready();err(e)}));
+  unsub.push(db.doc('app/rewards').onSnapshot(s=>{if(!timers.r)S.rewards=s.exists?JSON.parse(JSON.stringify(s.data().list||[])):[];gotR=true;ready()},e=>{gotR=true;ready();err(e)}));
+  unsub.push(db.doc('app/settings').onSnapshot(s=>{if(!timers.r)S.pin=s.exists?String(s.data().pin||''):'';gotP=true;ready()},e=>{gotP=true;ready();err(e)}));
+}
+function connectCard(){return `<div class="card empty">${star(84,true)}<h2>Hubungkan perangkat ini</h2><p class="mute">Masukkan kode keluarga supaya iPad dan HP Ayah &amp; Bunda memakai data yang sama.</p>
+<form class="f" id="famJoin" style="justify-content:center;margin-top:16px"><input type="text" id="famCode" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" style="text-align:center;letter-spacing:.08em;max-width:260px"><button class="btn gold" type="submit">Gabung</button></form>
+<p class="mute" style="margin-top:22px">Belum punya kode? Buat sekali saja di HP orang tua.</p><button class="btn soft" type="button" id="famNew">Buat keluarga baru</button></div>`}
+document.addEventListener('submit',e=>{if(e.target.id!=='famJoin')return;e.preventDefault();const c=normFam($('#famCode').value);if(c.length!==14){toast('Kode keluarga terdiri dari 12 huruf/angka.');return}startSync(c)});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='famNew'){startSync(newFam());toast('Keluarga baru dibuat. Lihat kodenya di Atur → Perangkat.')}
+  if(t.id==='copyLink'){const u=location.origin+location.pathname+'?k='+fam;const done=()=>toast('Link disalin. Kirim ke HP pasangan / buka di iPad.');
+    if(navigator.clipboard?.writeText)navigator.clipboard.writeText(u).then(done,()=>{$('#famLink').value=u;$('#famLink').select()});else{$('#famLink').value=u;$('#famLink').select()}}
+  if(t.id==='leaveFam'&&par){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Yakin? Ketuk lagi';return}lsSet(LSF,'');location.reload()}
+});
+
+try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.kids))S={kids:p.kids.map(fix),rewards:p.rewards||[],pin:p.pin||''}}}catch(e){}
+{
+  const q=new URLSearchParams(location.search).get('k');
+  if(q){lsSet(LSF,normFam(q));history.replaceState(null,'',location.pathname)}
+  const cfg=window.FIREBASE_CONFIG;
+  if(cfg&&cfg.apiKey&&window.firebase){
+    try{firebase.initializeApp(cfg);fs=firebase.firestore()}catch(e){console.error(e)}
+  }
+  if(fs){const f=lsGet(LSF);if(f)startSync(f);else{need=true;loaded=true;render()}}
+  else{loaded=true;render();$('#note').textContent='Mode offline: data hanya tersimpan di perangkat ini (Firebase belum disetel).'}
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Data tiap keluarga disimpan di families/<KODE-KELUARGA>/...
+    // Hanya perangkat yang tahu kode keluarga (12 huruf/angka acak) yang bisa membaca & menulis.
+    match /families/{fam}/{rest=**} {
+      allow read, write: if fam.size() == 14;
+    }
+  }
+}
