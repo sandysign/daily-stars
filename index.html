@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2026.12.13-2">
+<meta name="app-version" content="2026.12.13-3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Daily Stars">
 <meta name="theme-color" content="#1b5fc1">
@@ -170,10 +170,13 @@ footer{padding-top:28px;padding-bottom:40px;color:var(--mute);font-size:14px;tex
 .pbig .pn{font-family:"Baloo 2";font-size:clamp(52px,9vw,76px);line-height:1}
 .steps{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .steps li{background:var(--bg);border-radius:12px;padding:6px 4px;text-align:center;line-height:1.2}
-.steps li b{display:block;font-size:20px}.steps li span{font-size:13px;color:var(--mute);font-weight:700}
+.steps li b{display:block;font-size:17px}.steps li span{font-size:13px;color:var(--mute);font-weight:700}
 .steps li.cur{background:var(--gold);outline:2px solid var(--ink)}
 .steps li.cur span{color:var(--ink)}
 .pnext{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--tile);font-size:15px}
+.guide h3{font-size:20px;margin:18px 0 8px}.guide h3:first-child{margin-top:0}
+.guide table{border-collapse:collapse;width:100%;font-size:15px}.guide th,.guide td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.guide ul{padding-left:20px;margin:0}.guide li{margin:4px 0}.guide a{color:#1b4fa0}
 .cheer{margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--soft);font-weight:800;text-align:center;display:none}
 .cheer.show{display:block}
 /* bright extras */
@@ -240,8 +243,11 @@ const LOCK='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><
 
 /* kid: {id,name,color,order,tasks:[{id,name,stars}],log:{date:[taskId]} (disetujui),pend:{date:[taskId]} (menunggu),spent:[...],req:[...],past:{taskId:stars}} */
 let S={kids:[],rewards:[],pin:'',play:null};
-const PLAY_DEF={tiers:[[50,15],[70,30],[90,45]]};
-const tiersOf=()=>((S.play&&Array.isArray(S.play.tiers)&&S.play.tiers.length)?S.play.tiers:PLAY_DEF.tiers).map(x=>[+x[0],+x[1]]).sort((a,b)=>a[0]-b[0]);
+const PLAY_DEF={wk:{base:0,tiers:[[50,20],[70,40],[90,60]]},we:{base:60,tiers:[[50,20],[70,40],[90,60]]},weDays:[5,6,0]};
+const cfgPlay=()=>(S.play&&S.play.wk&&S.play.we)?S.play:PLAY_DEF;
+const profOf=d=>(cfgPlay().weDays||[]).includes(parse(d).getDay())?'we':'wk';
+const tiersOf=pr=>(cfgPlay()[pr].tiers||[]).map(x=>[+x[0],+x[1]]).sort((a,b)=>a[0]-b[0]);
+const baseOf=pr=>+cfgPlay()[pr].base||0;
 let cur=null,day=key(new Date()),mode='local',db=null,loaded=false,tab='kids',editKid=null,undoFn=null,toastT=0,par=false,parT=0;
 const LSD='dailystars.device',LSW='dailystars.who';
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
@@ -273,14 +279,15 @@ const nowPart=()=>{const h=new Date().getHours();return h<11?'pagi':h<15?'siang'
    menit main HARI INI = dari persentase bintang yang DISETUJUI KEMARIN (dibanding total bintang kemarin).
    tingkat: >=50% 15 mnt, >=70% 30 mnt, >=90% 45 mnt (bisa diubah di Atur > Waktu main).
    rutinitas bertanda "syarat" yang tidak disetujui menurunkan satu tingkat. Menit tidak bisa ditabung. */
-function playFor(k,d){
+function playFor(k,d,pd){
+  pd=pd||shift(d,1);const pr=profOf(pd),T=tiersOf(pr),base=baseOf(pr);
   const dt=dayTasks(k,d),total=dt.reduce((n,t)=>n+t.stars,0),got=dayStars(k,d),wait=dayStars(k,d,'pend');
-  const T=tiersOf(),pct=total?got/total*100:0;
+  const pct=total?got/total*100:0;
   let lv=-1;T.forEach((t,i)=>{if(pct>=t[0])lv=i});
   const done=k.log[d]||[],gateMiss=dt.filter(t=>t.gate&&!done.includes(t.id));
-  const base=lv;if(gateMiss.length&&lv>=0)lv--;
+  const b0=lv;if(gateMiss.length&&lv>=0)lv--;
   const next=T.find(t=>t[0]>pct),need=next?Math.max(0,Math.ceil(next[0]/100*total-got)):0;
-  return{min:lv>=0?T[lv][1]:0,max:T[T.length-1][1],pct:Math.round(pct),got,total,wait,need,nextMin:next?next[1]:0,gateMiss,dropped:base!==lv,lv};
+  return{pr,base,T,min:base+(lv>=0?T[lv][1]:0),max:base+(T.length?T[T.length-1][1]:0),pct:Math.round(pct),got,total,wait,need,nextMin:next?base+next[1]:0,gateMiss,dropped:b0!==lv,lv};
 }
 const kid=()=>S.kids.find(k=>k.id===cur)||S.kids[0];
 
@@ -350,16 +357,19 @@ ${hist?`<section class="card"><h3>Riwayat tukar</h3><ul class="hist">${hist}</ul
 </div></div>`;
   const ni=$('#rejNote');if(ni){if(kv!=null)ni.value=kv;if(kf||kv==null)ni.focus()}
 }
+const fmtMin=m=>m>=60?(m%60?Math.floor(m/60)+' jam '+(m%60)+' mnt':(m/60)+' jam'):m+' mnt';
 function playCard(k,today){
-  const y=shift(today,-1),P=playFor(k,y),N=playFor(k,today),used=k.play[today],T=tiersOf();
-  const steps=[[0,0],...T].map(([th,m],i)=>`<li class="${P.min===m?'cur':''}"><b>${m}</b><span>${i?'≥'+th+'%':'<'+T[0][0]+'%'}</span></li>`).join('');
-  const nextTxt=N.need&&N.nextMin?`Kumpulkan <b>${N.need} bintang</b> lagi hari ini untuk <b>${N.nextMin} menit</b> besok.`:N.min>=N.max?`Hebat! Besok sudah dapat waktu main maksimal.`:'';
-  return `<section class="card play" aria-labelledby="pT"><h3 id="pT">Waktu main HP hari ini</h3>
-<div class="pbig"><span class="pn">${used?used:P.min}</span><span>menit${used?' sudah dipakai':''}</span></div>
-<ol class="steps" aria-label="Tingkat waktu main">${steps}</ol>
+  const y=shift(today,-1),P=playFor(k,y,today),N=playFor(k,today),used=k.play[today];
+  const steps=[[null,0],...P.T].map(([th,m],i)=>`<li class="${P.min===P.base+m?'cur':''}"><b>${fmtMin(P.base+m)}</b><span>${i?'≥'+th+'%':'<'+(P.T[0]?.[0]??0)+'%'}</span></li>`).join('');
+  const tmr=DAYS[parse(shift(today,1)).getDay()];
+  const nextTxt=N.need&&N.nextMin?`Kumpulkan <b>${N.need} bintang</b> lagi hari ini untuk <b>${fmtMin(N.nextMin)}</b>.`:N.min>=N.max?'Hebat! Sudah dapat waktu maksimal.':'';
+  return `<section class="card play" aria-labelledby="pT"><h3 id="pT">Waktu main HP / game hari ini</h3>
+<div class="pbig"><span class="pn">${used!=null?used:P.min}</span><span>menit${used!=null?' · sudah dipakai':''}</span></div>
+${P.pr==='we'&&P.base?`<p style="margin:4px 0 0;font-weight:800">Jadwal ${DAYS[parse(today).getDay()]}: ${fmtMin(P.base)} + bonus dari bintang kemarin</p>`:''}
+<ol class="steps" aria-label="Tingkat waktu main" style="grid-template-columns:repeat(${P.T.length+1},minmax(0,1fr))">${steps}</ol>
 <p class="mute" style="margin:8px 0 0;font-size:15px">Dari bintang kemarin: ${P.got} dari ${P.total} (${P.pct}%).${P.wait?` ${P.wait} bintang kemarin masih menunggu verifikasi.`:''}${P.dropped?` Turun satu tingkat karena belum: ${P.gateMiss.map(t=>esc(t.name)).join(', ')}.`:''}</p>
-${par?`<div class="f" style="margin-top:12px">${used?`<button class="btn soft" type="button" id="playUndo">Batalkan tanda sudah main</button>`:P.min?`<button class="btn gold" type="button" id="playUse">Tandai sudah main ${P.min} menit</button>`:''}</div>`:''}
-<div class="pnext"><b>Untuk besok:</b> ${N.min} menit sejauh ini (${N.pct}%). ${nextTxt}</div></section>`;
+${par?`<div class="f" style="margin-top:12px">${used!=null?`<button class="btn soft" type="button" id="playUndo">Batalkan tanda sudah main</button>`:P.min?`<button class="btn gold" type="button" id="playUse">Tandai sudah main ${P.min} menit</button>`:''}</div>`:''}
+<div class="pnext"><b>Untuk ${tmr}:</b> ${fmtMin(N.min)} sejauh ini (${N.pct}%). ${nextTxt}</div></section>`;
 }
 function rejForm(){return `<form class="rejf" id="rejF"><input type="text" id="rejNote" maxlength="120" placeholder="Alasan untuk ${esc(kid().name)} (boleh kosong)" aria-label="Alasan menolak"><button class="btn soft sm" type="button" id="rejCancel">Batal</button><button class="btn red sm" type="submit">Tolak</button></form>`}
 
@@ -441,7 +451,7 @@ function pinKey(n){
 /* ---------- settings ---------- */
 function openSet(t){tab=t||tab;editKid=editKid&&S.kids.find(k=>k.id===editKid)?editKid:cur;$('#ov').classList.add('open');renderSet();}
 function renderSet(){
-  const tabsDef=[['kids','Anak'],['tasks','Rutinitas'],['rewards','Hadiah'],['play','Waktu main'],['pin','PIN'],['dev','Perangkat']];
+  const tabsDef=[['kids','Anak'],['tasks','Rutinitas'],['rewards','Hadiah'],['play','Waktu main'],['guide','Panduan'],['pin','PIN'],['dev','Perangkat']];
   $('#tabs').innerHTML=tabsDef.map(([v,l])=>`<button type="button" role="tab" data-tab="${v}" aria-selected="${tab===v}">${l}</button>`).join('');
   const k=S.kids.find(x=>x.id===editKid);
   const pick=S.kids.length>1?`<div class="f"><select id="pickKid" aria-label="Pilih anak">${S.kids.map(x=>`<option value="${esc(x.id)}" ${x.id===editKid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:'';
@@ -457,12 +467,44 @@ function renderSet(){
     h=k?pick+k.tasks.map(ed).join('')+`<form class="f" id="addTask"><input type="text" id="newTask" placeholder="Rutinitas baru, mis. Sholat Ashar" required><input type="number" id="newTaskStar" min="1" max="100" value="3" aria-label="Bintang" style="width:74px"><button class="btn gold" type="submit">Tambah</button></form><p class="mute" style="font-size:14px">Rutinitas baru berlaku setiap hari. Pilih hari (Sen–Min) untuk jadwal mingguan seperti les atau ngaji.</p>`:'<p class="mute">Tambahkan anak dulu.</p>';
   }else if(tab==='rewards'){
     h=S.rewards.map(r=>`<div class="f"><input type="text" id="rn-${esc(r.id)}" data-rname="${esc(r.id)}" value="${esc(r.name)}" aria-label="Nama hadiah"><input type="number" min="1" data-rcost="${esc(r.id)}" value="${r.cost}" aria-label="Harga bintang"><button class="x" type="button" data-rdel="${esc(r.id)}" aria-label="Hapus">×</button></div>`).join('')+`<form class="f" id="addRew"><input type="text" id="newRew" placeholder="Hadiah baru" required><input type="number" id="newRewCost" min="1" value="10" aria-label="Harga bintang"><button class="btn gold" type="submit">Tambah</button></form><p class="mute" style="font-size:14px">Angka = jumlah bintang untuk menukar hadiah.</p>`;
+  }else if(tab==='guide'){
+    const C=cfgPlay(),wkMax=baseOf('wk')+(tiersOf('wk').slice(-1)[0]?.[1]||0),weMax=baseOf('we')+(tiersOf('we').slice(-1)[0]?.[1]||0),nWe=(C.weDays||[]).length,week=wkMax*(7-nWe)+weMax*nWe;
+    h=`<div class="guide"><h3>Panduan screen time (khusus orang tua)</h3>
+<p>Ringkasan pedoman kesehatan tentang lama anak boleh menatap layar untuk hiburan (HP, game, TV, tablet). Video call dengan keluarga dan belajar di sekolah umumnya tidak dihitung.</p>
+<div class="scroll"><table><thead><tr><th>Usia</th><th>Batas</th><th>Sumber</th></tr></thead><tbody>
+<tr><td>Di bawah 1–2 tahun</td><td><b>Tidak ada layar</b> (kecuali video call)</td><td>WHO, AAP, IDAI</td></tr>
+<tr><td>18–24 bulan</td><td>Jika diberi: video edukatif singkat, ditemani</td><td>AAP</td></tr>
+<tr><td>2–4/5 tahun</td><td><b>Maksimal 1 jam/hari</b>, makin sedikit makin baik, konten berkualitas, ditemani</td><td>WHO, AAP, IDAI</td></tr>
+<tr><td>5–11 tahun</td><td><b>Maksimal 2 jam/hari</b> untuk hiburan</td><td>Pedoman 24 jam Kanada &amp; Australia</td></tr>
+<tr><td>6 tahun ke atas</td><td>Tanpa angka pasti; batas konsisten, tidak mengganggu tidur, gerak, dan waktu keluarga</td><td>AAP (Family Media Plan)</td></tr>
+</tbody></table></div>
+<p class="mute" style="font-size:14px">Catatan: beberapa media menyebut adaptasi IDAI 1,5 jam/hari untuk usia 6–12 tahun, tetapi angka ini belum ditemukan di dokumen resmi IDAI.</p>
+<h3>Aturan saat ini di aplikasi</h3>
+<ul><li>Hari biasa (${7-nWe} hari): maksimal <b>${fmtMin(wkMax)}</b>/hari, sepenuhnya dari bintang kemarin.</li>
+<li>Akhir pekan (${nWe} hari): <b>${fmtMin(baseOf('we'))}</b> terjadwal + bonus, maksimal <b>${fmtMin(weMax)}</b>/hari.</li>
+<li>Maksimal seminggu: <b>${fmtMin(week)}</b> (rata-rata ${Math.round(week/7)} menit/hari).</li></ul>
+<h3>Analisis</h3>
+<ul><li><b>Jika Ibrahim 5 tahun ke atas:</b> aturan ini sesuai pedoman (hari biasa ≤ 1 jam, akhir pekan ≤ 2 jam).</li>
+<li><b>Jika Ibrahim di bawah 5 tahun:</b> hari biasa sudah di batas 1 jam, akhir pekan 2 jam <b>melebihi</b> pedoman WHO. Pertimbangkan akhir pekan maksimal 1 jam, atau 1 jam + bonus kegiatan non-layar (berenang, playground).</li>
+<li><b>Nonton TV ikut dihitung.</b> Hadiah "Nonton TV 20 menit" menambah screen time. Agar tetap di batas, hitung TV di dalam jatah harian, atau tukar TV dengan hadiah non-layar.</li>
+<li><b>Bonus berbasis kemarin</b> mendorong rutinitas malam (Maghrib, Isya, tidur 21.30) tetap dikerjakan.</li>
+<li><b>Tidak bisa ditabung</b>, jadi tidak ada "maraton" game di satu hari.</li></ul>
+<h3>Tips dari pedoman</h3>
+<ul><li>Tidak ada layar 1 jam sebelum tidur dan saat makan.</li>
+<li>Pastikan tetap ada gerak aktif minimal 60 menit/hari dan tidur 10–13 jam (usia 3–5) atau 9–12 jam (usia 6–12).</li>
+<li>Pilih konten edukatif dan dampingi; lebih baik game/tontonan yang bisa dibahas bersama.</li>
+<li>Gunakan Durasi Layar (Screen Time) iPad untuk mengunci aplikasi setelah jatah habis.</li></ul>
+<p class="mute" style="font-size:14px">Sumber: <a href="https://www.who.int/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more">WHO 2019</a> · <a href="https://kidshealth.org/en/parents/how-much-tv.html">AAP via KidsHealth</a> · <a href="https://jogja.antaranews.com/berita/835196/anak-kurang-dari-dua-tahun-sebaiknya-tidak-terpapar-layar-sama-sekali">IDAI via Antara</a> · <a href="https://www.haibunda.com/parenting/20230830152103-62-314612/batasan-screen-time-pada-anak-balita-menurut-idai-jangan-berlebihan-bun">IDAI via HaiBunda</a> · <a href="https://csepguidelines.ca/guidelines/children-youth/">Pedoman 24 jam Kanada</a> · <a href="https://www.health.gov.au/topics/physical-activity-and-exercise/physical-activity-and-exercise-guidelines-for-all-australians/for-children-and-young-people-5-to-17-years">Pedoman Australia</a>. Bukan nasihat medis; konsultasikan dengan dokter anak.</p></div>`;
   }else if(tab==='play'){
-    const T=tiersOf();
-    h=`<p>Menit main HP <b>hari ini</b> dihitung dari persentase bintang yang <b>disetujui kemarin</b>. Menit tidak bisa ditabung.</p>
-${T.map((t,i)=>`<div class="f"><span style="min-width:70px;font-weight:800">Tingkat ${i+1}</span><span>≥</span><input type="number" min="1" max="100" data-pth="${i}" value="${t[0]}" aria-label="Persen minimal tingkat ${i+1}"><span>% →</span><input type="number" min="0" max="240" data-pmin="${i}" value="${t[1]}" aria-label="Menit tingkat ${i+1}"><span>menit</span></div>`).join('')}
-<p class="mute" style="font-size:14px">Di bawah ${T[0][0]}%: 0 menit. Rutinitas bertanda <b>Syarat</b> (atur di tab Rutinitas) yang tidak disetujui menurunkan satu tingkat.</p>
-<button class="btn soft" type="button" id="playReset">Kembalikan ke 50/70/90% → 15/30/45 menit</button>`;
+    const C=cfgPlay(),sec=(pr,title)=>`<h3 style="margin:18px 0 8px;font-size:20px">${title}</h3>
+<div class="f"><span style="min-width:120px;font-weight:800">Waktu dasar</span><input type="number" min="0" max="240" data-pbase="${pr}" value="${baseOf(pr)}" aria-label="Menit dasar ${title}"><span>menit (selalu didapat)</span></div>
+${tiersOf(pr).map((t,i)=>`<div class="f"><span style="min-width:120px;font-weight:800">Bonus ${i+1}</span><span>≥</span><input type="number" min="1" max="100" data-pth="${pr}-${i}" value="${t[0]}" style="width:74px" aria-label="Persen minimal bonus ${i+1}"><span>% →</span><input type="number" min="0" max="240" data-pmin="${pr}-${i}" value="${t[1]}" aria-label="Menit bonus ${i+1}"><span>menit</span></div>`).join('')}
+<p class="mute" style="margin:0;font-size:14px">Maksimal: ${fmtMin(baseOf(pr)+(tiersOf(pr).slice(-1)[0]?.[1]||0))} per hari.</p>`;
+    h=`<p>Waktu main HP/game <b>hari ini</b> = waktu dasar + bonus dari persentase bintang yang <b>disetujui kemarin</b>. Menit tidak bisa ditabung.</p>
+<p style="margin:12px 0 6px;font-weight:800">Hari akhir pekan (punya jadwal main):</p><div class="dchips">${[1,2,3,4,5,6,0].map(n=>`<button type="button" data-wed="${n}" aria-pressed="${(C.weDays||[]).includes(n)}">${DS[n]}</button>`).join('')}</div>
+${sec('wk','Hari biasa')}${sec('we','Akhir pekan')}
+<p class="mute" style="font-size:14px">Rutinitas bertanda <b>Syarat</b> (tab Rutinitas) yang tidak disetujui menurunkan bonus satu tingkat.</p>
+<button class="btn soft" type="button" id="playReset">Kembalikan ke bawaan (Sen–Kam maks 1 jam, Jum–Min 1 jam + bonus maks 2 jam)</button>`;
   }else if(tab==='dev'){
     h=`<p><b>Siapa yang memakai perangkat ini?</b> Nama ini dicatat saat menyetujui rutinitas atau memberikan hadiah.</p><div class="who" style="justify-content:flex-start">${['Ayah','Bunda'].map(n=>`<button class="btn soft" type="button" data-who="${n}" aria-pressed="${who===n}">${n}</button>`).join('')}</div>
 <p style="margin-top:20px"><b>Perangkat anak</b><br>${kidDev?'Perangkat ini sedang menjadi perangkat anak: tombol Orang tua disembunyikan.':'Pakai di iPad anak: tombol Orang tua disembunyikan, jadi anak tidak bisa mencoba-coba PIN.'} Untuk masuk mode orang tua di perangkat anak, <b>tekan dan tahan logo bintang selama 3 detik</b>.</p>
@@ -482,7 +524,7 @@ document.addEventListener('click',e=>{
   if(d.who&&par){who=d.who;lsSet(LSW,who);render();if($('#pinOv').classList.contains('open')){$('#pinOv').classList.remove('open');toast('Mode orang tua aktif · '+who)}else renderSet();return}
   if(t.id==='kidDev'&&par){kidDev=!kidDev;lsSet(LSD,kidDev?'kid':'');if(kidDev){par=false;clearTimeout(parT);$('#ov').classList.remove('open');toast('Perangkat ini sekarang perangkat anak.')}else renderSet();render();return}
   if(t.id==='rejCancel'){rejecting=null;render();return}
-  if(par&&(t.id==='playUse'||t.id==='playUndo')){const k=kid(),td=key(new Date());if(t.id==='playUse')k.play[td]=playFor(k,shift(td,-1)).min;else delete k.play[td];saveKid(k);render();toast(t.id==='playUse'?'Waktu main hari ini ditandai sudah dipakai.':'Tanda dibatalkan.');return}
+  if(par&&(t.id==='playUse'||t.id==='playUndo')){const k=kid(),td=key(new Date());if(t.id==='playUse')k.play[td]=playFor(k,shift(td,-1),td).min;else delete k.play[td];saveKid(k);render();toast(t.id==='playUse'?'Waktu main hari ini ditandai sudah dipakai.':'Tanda dibatalkan.');return}
   if(d.kid){cur=d.kid;render()}
   else if(d.task)toggle(d.task);
   else if(d.ask){const k=kid(),r=S.rewards.find(x=>x.id===d.ask);if(!r||balance(k)-reserved(k)<r.cost)return;k.req.push({id:uid(),rid:r.id,name:r.name,cost:r.cost,date:key(new Date())});saveKid(k);render();toast('Permintaan dikirim ke orang tua.')}
@@ -502,6 +544,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='exitPar'){par=false;clearTimeout(parT);$('#ov').classList.remove('open');render()}
   else if(t.id==='closePin')$('#pinOv').classList.remove('open');
   else if(t.id==='playReset'&&par){S.play=null;saveApp();render();renderSet()}
+  else if(d.wed&&par){const C=JSON.parse(JSON.stringify(cfgPlay())),n=+d.wed;C.weDays=(C.weDays||[]).includes(n)?C.weDays.filter(x=>x!==n):[...(C.weDays||[]),n];S.play=C;saveApp();render();renderSet()}
   else if(t.id==='chgPin'){$('#ov').classList.remove('open');openPin('old')}
   else if(t.id==='addFirst'&&par)openSet('kids');
   else if(t.id==='openSet'&&par)openSet();
@@ -531,7 +574,9 @@ document.addEventListener('change',e=>{
   const ek=S.kids.find(x=>x.id===editKid);
   if(d.tname&&v){ek.tasks.find(x=>x.id===d.tname).name=v;saveKid(ek);render()}
   if(d.tstar&&+v>0){ek.tasks.find(x=>x.id===d.tstar).stars=Math.round(+v);saveKid(ek);render()}
-  if(d.pth!==undefined||d.pmin!==undefined){const T=tiersOf().map(x=>[...x]),i=+(d.pth??d.pmin),n=Math.round(+v);if(!(n>=0))return;if(d.pth!==undefined)T[i][0]=Math.min(100,Math.max(1,n));else T[i][1]=Math.min(240,n);S.play={tiers:T};saveApp();render();return}
+  if(d.pth!==undefined||d.pmin!==undefined||d.pbase!==undefined){const C=JSON.parse(JSON.stringify(cfgPlay())),n=Math.round(+v);if(!(n>=0))return;
+    if(d.pbase!==undefined)C[d.pbase].base=Math.min(240,n);else{const[pr,i]=(d.pth??d.pmin).split('-');const T=C[pr].tiers;if(d.pth!==undefined)T[+i][0]=Math.min(100,Math.max(1,n));else T[+i][1]=Math.min(240,n)}
+    S.play=C;saveApp();render();renderSet();return}
   if(d.tpart!==undefined){const t=ek.tasks.find(x=>x.id===d.tpart);if(v)t.part=v;else delete t.part;saveKid(ek);render();renderSet()}
   if(d.ticon!==undefined){const t=ek.tasks.find(x=>x.id===d.ticon);if(v)t.icon=v;else delete t.icon;saveKid(ek);render();renderSet()}
   if(d.ttime!==undefined){const t=ek.tasks.find(x=>x.id===d.ttime);if(v)t.time=v;else delete t.time;saveKid(ek);render()}
