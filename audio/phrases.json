@@ -1,0 +1,292 @@
+[
+{
+"text": "Hebat!",
+"speak": "Hebat!",
+"file": "p00.mp3"
+},
+{
+"text": "Keren!",
+"speak": "Keren!",
+"file": "p01.mp3"
+},
+{
+"text": "Mantap!",
+"speak": "Mantap!",
+"file": "p02.mp3"
+},
+{
+"text": "Masya Allah!",
+"speak": "Masya Allah!",
+"file": "p03.mp3"
+},
+{
+"text": "Luar biasa!",
+"speak": "Luar biasa!",
+"file": "p04.mp3"
+},
+{
+"text": "Pintar!",
+"speak": "Pintar!",
+"file": "p05.mp3"
+},
+{
+"text": "Tidak marah",
+"speak": "Tidak marah.",
+"file": "p06.mp3"
+},
+{
+"text": "Tidak memukul",
+"speak": "Tidak memukul.",
+"file": "p07.mp3"
+},
+{
+"text": "Bangun sendiri",
+"speak": "Bangun sendiri.",
+"file": "p08.mp3"
+},
+{
+"text": "Sholat Subuh",
+"speak": "Sholat Subuh.",
+"file": "p09.mp3"
+},
+{
+"text": "Mandi pagi sendiri",
+"speak": "Mandi pagi sendiri.",
+"file": "p10.mp3"
+},
+{
+"text": "Makan pagi sendiri",
+"speak": "Makan pagi sendiri.",
+"file": "p11.mp3"
+},
+{
+"text": "Makan siang sendiri",
+"speak": "Makan siang sendiri.",
+"file": "p12.mp3"
+},
+{
+"text": "Sholat Dzuhur",
+"speak": "Sholat Dzuhur.",
+"file": "p13.mp3"
+},
+{
+"text": "Tidur siang",
+"speak": "Tidur siang.",
+"file": "p14.mp3"
+},
+{
+"text": "Sholat Ashar",
+"speak": "Sholat Ashar.",
+"file": "p15.mp3"
+},
+{
+"text": "Mandi sore sendiri",
+"speak": "Mandi sore sendiri.",
+"file": "p16.mp3"
+},
+{
+"text": "Sholat Maghrib",
+"speak": "Sholat Maghrib.",
+"file": "p17.mp3"
+},
+{
+"text": "Sholat Isya",
+"speak": "Sholat Isya.",
+"file": "p18.mp3"
+},
+{
+"text": "Tidur sebelum jam 21.00",
+"speak": "Tidur sebelum jam sembilan malam.",
+"file": "p19.mp3"
+},
+{
+"text": "Membaca buku",
+"speak": "Membaca buku.",
+"file": "p20.mp3"
+},
+{
+"text": "Menceritakan kembali bacaan ke Ayah/Bunda",
+"speak": "Menceritakan kembali bacaan ke Ayah atau Bunda.",
+"file": "p21.mp3"
+},
+{
+"text": "Kumon",
+"speak": "Kumon.",
+"file": "p22.mp3"
+},
+{
+"text": "Ngaji",
+"speak": "Ngaji.",
+"file": "p23.mp3"
+},
+{
+"text": "Les bola",
+"speak": "Les bola.",
+"file": "p24.mp3"
+},
+{
+"text": "Belajar menulis huruf",
+"speak": "Belajar menulis huruf.",
+"file": "p25.mp3"
+},
+{
+"text": "Mengerjakan PR Kumon",
+"speak": "Mengerjakan PR Kumon.",
+"file": "p26.mp3"
+},
+{
+"text": "+15 menit main game/HP",
+"speak": "Tambah lima belas menit main game!",
+"file": "p27.mp3"
+},
+{
+"text": "+30 menit main game/HP",
+"speak": "Tambah tiga puluh menit main game!",
+"file": "p28.mp3"
+},
+{
+"text": "Nonton TV 20 menit",
+"speak": "Nonton TV dua puluh menit!",
+"file": "p29.mp3"
+},
+{
+"text": "Beli buah / makanan kesukaan",
+"speak": "Beli buah atau makanan kesukaan!",
+"file": "p30.mp3"
+},
+{
+"text": "Berenang / main playground",
+"speak": "Berenang atau main di playground!",
+"file": "p31.mp3"
+},
+{
+"text": "Beli mainan (Rp100.000)",
+"speak": "Beli mainan!",
+"file": "p32.mp3"
+},
+{
+"text": "Sudah dikerjakan. Nanti Ayah atau Bunda cek, ya.",
+"speak": "Sudah dikerjakan. Nanti Ayah atau Bunda cek, ya.",
+"file": "p33.mp3"
+},
+{
+"text": "Dibatalkan.",
+"speak": "Dibatalkan.",
+"file": "p34.mp3"
+},
+{
+"text": "Sudah disetujui. Bintangnya sudah masuk!",
+"speak": "Sudah disetujui. Bintangnya sudah masuk!",
+"file": "p35.mp3"
+},
+{
+"text": "Sudah disetujui.",
+"speak": "Sudah disetujui.",
+"file": "p36.mp3"
+},
+{
+"text": "Menunggu Ayah atau Bunda.",
+"speak": "Menunggu Ayah atau Bunda.",
+"file": "p37.mp3"
+},
+{
+"text": "Belum dikerjakan.",
+"speak": "Belum dikerjakan.",
+"file": "p38.mp3"
+},
+{
+"text": "Selamat pagi, Ibrahim!",
+"speak": "Selamat pagi, Ibrahim!",
+"file": "p39.mp3"
+},
+{
+"text": "Selamat siang, Ibrahim!",
+"speak": "Selamat siang, Ibrahim!",
+"file": "p40.mp3"
+},
+{
+"text": "Selamat sore, Ibrahim!",
+"speak": "Selamat sore, Ibrahim!",
+"file": "p41.mp3"
+},
+{
+"text": "Selamat malam, Ibrahim!",
+"speak": "Selamat malam, Ibrahim!",
+"file": "p42.mp3"
+},
+{
+"text": "Ayo, kerjakan:",
+"speak": "Ayo, kerjakan...",
+"file": "p43.mp3"
+},
+{
+"text": "Semua tugas hari ini sudah dikerjakan. Hebat sekali!",
+"speak": "Semua tugas hari ini sudah dikerjakan. Hebat sekali!",
+"file": "p44.mp3"
+},
+{
+"text": "Ayah menyetujui:",
+"speak": "Ayah menyetujui...",
+"file": "p45.mp3"
+},
+{
+"text": "Bunda menyetujui:",
+"speak": "Bunda menyetujui...",
+"file": "p46.mp3"
+},
+{
+"text": "Orang tua menyetujui:",
+"speak": "Orang tua menyetujui...",
+"file": "p47.mp3"
+},
+{
+"text": "Ayah menyetujui beberapa tugas.",
+"speak": "Ayah menyetujui beberapa tugas.",
+"file": "p48.mp3"
+},
+{
+"text": "Bunda menyetujui beberapa tugas.",
+"speak": "Bunda menyetujui beberapa tugas.",
+"file": "p49.mp3"
+},
+{
+"text": "Masya Allah! Semua tugas hari ini selesai.",
+"speak": "Masya Allah! Semua tugas hari ini selesai.",
+"file": "p50.mp3"
+},
+{
+"text": "Ibrahim hebat!",
+"speak": "Ibrahim hebat!",
+"file": "p51.mp3"
+},
+{
+"text": "Belum disetujui. Coba lagi, ya.",
+"speak": "Belum disetujui. Coba lagi, ya.",
+"file": "p52.mp3"
+},
+{
+"text": "Hore!",
+"speak": "Hore!",
+"file": "p53.mp3"
+},
+{
+"text": "Permintaan hadiahnya belum boleh, ya.",
+"speak": "Permintaan hadiahnya belum boleh, ya.",
+"file": "p54.mp3"
+},
+{
+"text": "Permintaan hadiah sudah dikirim. Tunggu Ayah atau Bunda, ya.",
+"speak": "Permintaan hadiah sudah dikirim. Tunggu Ayah atau Bunda, ya.",
+"file": "p55.mp3"
+},
+{
+"text": "Halo, Ibrahim! Ayo kumpulkan bintang hari ini, ya.",
+"speak": "Halo, Ibrahim! Ayo kumpulkan bintang hari ini, ya.",
+"file": "p56.mp3"
+},
+{
+"text": "Suara nyala.",
+"speak": "Suara nyala.",
+"file": "p57.mp3"
+}
+]
