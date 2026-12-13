@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2026.12.13-7">
+<meta name="app-version" content="2026.12.13-8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Daily Stars">
 <meta name="theme-color" content="#1b5fc1">
@@ -429,8 +429,20 @@ function sfx(n){if(snd)try{SFX[n]()}catch(e){}}
 const vScore=v=>{const n=(v.name+' '+v.voiceURI).toLowerCase();return (/premium/.test(n)?50:0)+(/enhanced|ditingkatkan/.test(n)?40:0)+(/natural|neural|online/.test(n)?35:0)+(/google/.test(n)?25:0)+(/compact|eloquence|espeak/.test(n)?-30:0)+(v.localService?0:5)};
 function pickVoice(){try{idVoices=speechSynthesis.getVoices().filter(x=>/^id([-_]|$)/i.test(x.lang)).sort((a,b)=>vScore(b)-vScore(a));const want=lsGet(LSV);voice=idVoices.find(x=>x.voiceURI===want)||idVoices[0]||null;if($('#voiceSel'))renderSet()}catch(e){}}
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function say(t,force){if(!snd||!('speechSynthesis' in window)||(par&&!force))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';if(voice)u.voice=voice;u.rate=vScore(voice||{name:'',voiceURI:''})>=25?1:.92;u.pitch=1;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
-const PRAISE=['Hebat','Keren','Mantap','Masya Allah','Luar biasa','Pintar'];
+function tts(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';if(voice)u.voice=voice;u.rate=vScore(voice||{name:'',voiceURI:''})>=25?1:.92;u.pitch=1;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+/* rekaman suara natural (ElevenLabs) di audio/: kalimat dipecah per potongan; bila semua potongan ada rekamannya diputar berurutan, kalau tidak pakai suara perangkat */
+const nk=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+let CLIPS={},clipBuf={},clipSrc=[];
+fetch('audio/manifest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(m=>{for(const[k,f]of Object.entries(m))CLIPS[nk(k)]=f}).catch(()=>{});
+const useClips=()=>!lsGet(LSV)&&Object.keys(CLIPS).length>0;
+function trimBuf(b){const d=b.getChannelData(0),th=.01;let a=0,z=d.length-1;while(a<z&&Math.abs(d[a])<th)a++;while(z>a&&Math.abs(d[z])<th)z--;return{b,o:Math.max(0,a/b.sampleRate-.03),l:Math.min(b.duration,(z-a)/b.sampleRate+.09)}}
+function loadClip(f){if(clipBuf[f])return clipBuf[f];const a=ac();return clipBuf[f]=fetch('audio/'+f).then(r=>r.arrayBuffer()).then(x=>new Promise((ok,no)=>{const pr=a.decodeAudioData(x,ok,no);if(pr&&pr.then)pr.then(ok,no)})).then(trimBuf).catch(e=>{delete clipBuf[f];throw e})}
+function playClips(files){const a=ac();if(!a)return Promise.reject();for(const x of clipSrc)try{x.stop()}catch(e){}clipSrc=[];
+  return Promise.all(files.map(loadClip)).then(L=>{let t=a.currentTime+.05;for(const c of L){const src=a.createBufferSource(),g=a.createGain();g.gain.value=1.4;src.buffer=c.b;src.connect(g);g.connect(a.destination);src.start(t,c.o,c.l);clipSrc.push(src);t+=c.l+.06}})}
+function say(t,force){if(!snd||(par&&!force))return;const parts=(Array.isArray(t)?t:[t]).filter(Boolean),full=parts.join(' ');
+  if(useClips()){const files=parts.map(x=>CLIPS[nk(x)]);if(files.every(Boolean)){if('speechSynthesis' in window)speechSynthesis.cancel();playClips(files).catch(()=>{if('speechSynthesis' in window)tts(full)});return}}
+  if('speechSynthesis' in window)tts(full)}
+const PRAISE=['Hebat!','Keren!','Mantap!','Masya Allah!','Luar biasa!','Pintar!'];
 const praise=()=>PRAISE[Math.floor(Math.random()*PRAISE.length)];
 const greet=()=>({pagi:'Selamat pagi',siang:'Selamat siang',sore:'Selamat sore',malam:'Selamat malam'})[nowPart()];
 function burst(el,n=10){if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=el.getBoundingClientRect(),x=r.left+r.width-60,y=r.top+r.height/2-10,b=$('#boom');
@@ -439,26 +451,26 @@ function popEl(sel){const e=document.querySelector(sel);if(!e)return;e.classList
 const allDone=(k,d)=>{const l=k.log[d]||[],dt=dayTasks(k,d);return dt.length&&dt.every(t=>l.includes(t.id))};
 function hello(){const k=kid();sfx('hi');const h=$('#hello');h.classList.remove('spin');void h.offsetWidth;h.classList.add('spin');if(!k){say(greet()+'!',1);return}
   const td=key(new Date()),dt=dayTasks(k,td),l=k.log[td]||[],p=k.pend[td]||[],left=dt.filter(t=>!l.includes(t.id)&&!p.includes(t.id)),np=nowPart(),nx=left.find(t=>partOf(t)===np)||left[0];
-  say(`${greet()}, ${k.name}! Hari ini sudah dapat ${dayStars(k,td)} bintang. `+(left.length?`Masih ada ${left.length} tugas lagi. ${nx?'Ayo, '+nx.name+'!':''}`:'Semua tugas sudah dikerjakan. Hebat sekali!'),1)}
+  say([`${greet()}, ${k.name}!`,...(nx?['Ayo, kerjakan:',nx.name+'.']:['Semua tugas hari ini sudah dikerjakan. Hebat sekali!'])],1)}
 /* suara saat orang tua menyetujui dari HP lain (perangkat anak) */
 function notifyRemote(prev,k){if(par||!prev)return;const td=key(new Date());
   const was=prev.log[td]||[],now=k.log[td]||[],newOk=now.filter(id=>!was.includes(id)).map(id=>k.tasks.find(t=>t.id===id)).filter(Boolean);
   const newSp=k.spent.filter(x=>!prev.spent.some(y=>y.id===x.id));
   const newRj=Object.keys(k.rej[td]||{}).filter(id=>!(prev.rej[td]||{})[id]).map(id=>k.tasks.find(t=>t.id===id)).filter(Boolean);
   if(newOk.length){const by=k.by[td]?.[newOk[0].id]||'Orang tua',n=newOk.reduce((a,t)=>a+t.stars,0);
-    if(allDone(k,td)&&!allDone(prev,td)){sfx('all');boom(40);say(`Masya Allah! ${by} menyetujui. Semua tugas hari ini selesai. Ibrahim hebat!`.replace('Ibrahim',k.name))}
-    else{sfx('ok');boom(8);say(`${praise()}! ${by} menyetujui ${newOk.length>1?newOk.length+' tugas':newOk[0].name}. Dapat ${n} bintang!`)}}
-  else if(newSp.length){sfx('coin');boom(30);say(`Hore! ${newSp[0].name}!`)}
-  else if(newRj.length){sfx('no');say(`${newRj[0].name} belum disetujui. Coba lagi ya.`)}
-  else if(k.rnote.length>prev.rnote.length){const n=k.rnote[k.rnote.length-1];sfx('no');say(`Permintaan ${n.name} belum boleh. ${n.note||''}`)}}
+    if(allDone(k,td)&&!allDone(prev,td)){sfx('all');boom(40);say(['Masya Allah! Semua tugas hari ini selesai.',`${k.name} hebat!`])}
+    else{sfx('ok');boom(8);say([praise(),...(newOk.length>1?[`${by} menyetujui beberapa tugas.`]:[`${by} menyetujui:`,newOk[0].name+'.'])])}}
+  else if(newSp.length){sfx('coin');boom(30);say(['Hore!',newSp[0].name+'!'])}
+  else if(newRj.length){sfx('no');say([newRj[0].name+'.','Belum disetujui. Coba lagi, ya.'])}
+  else if(k.rnote.length>prev.rnote.length){const n=k.rnote[k.rnote.length-1];sfx('no');say(['Permintaan hadiahnya belum boleh, ya.'])}}
 function toggle(id){
   const k=kid(),on=(k.log[day]||[]).includes(id),pe=(k.pend[day]||[]).includes(id);
   if(par){
     if(on){unapprove(k,day,id);sfx('undo')}else{approve(k,day,id);celebrate(k);sfx(allDone(k,day)?'all':'ok')}
   }else{
     const t=k.tasks.find(x=>x.id===id);
-    if(on){sfx('tap');say(`${t.name} sudah disetujui. Dapat ${t.stars} bintang!`);toast('Sudah disetujui orang tua.');return}
-    if(pe){rm(k.pend,day,id);sfx('undo');say('Dibatalkan.')}else{add(k.pend,day,id);clearRej(k,day,id);sfx('pend');say(`${praise()}! ${t.name}, sudah dikerjakan. Nanti Ayah atau Bunda cek, ya.`)}
+    if(on){sfx('tap');say([t.name+'.','Sudah disetujui. Bintangnya sudah masuk!']);toast('Sudah disetujui orang tua.');return}
+    if(pe){rm(k.pend,day,id);sfx('undo');say('Dibatalkan.')}else{add(k.pend,day,id);clearRej(k,day,id);sfx('pend');say([praise(),t.name+'.','Sudah dikerjakan. Nanti Ayah atau Bunda cek, ya.'])}
   }
   saveKid(k);render();popEl(`[data-task="${id}"]`);if(!(k.log[day]||[]).includes(id)&&(k.pend[day]||[]).includes(id)||par&&(k.log[day]||[]).includes(id))burst(document.querySelector(`[data-task="${id}"]`));
 }
@@ -576,7 +588,7 @@ ${ageBox()}
 <p style="margin-top:20px"><b>Perangkat anak</b><br>${kidDev?'Perangkat ini sedang menjadi perangkat anak: tombol Orang tua disembunyikan.':'Pakai di iPad anak: tombol Orang tua disembunyikan, jadi anak tidak bisa mencoba-coba PIN.'} Untuk masuk mode orang tua di perangkat anak, <b>tekan dan tahan logo bintang selama 3 detik</b>.</p>
 <button class="btn ${kidDev?'soft':'gold'}" type="button" id="kidDev">${kidDev?'Jadikan perangkat biasa':'Jadikan perangkat anak'}</button>
 <p style="margin-top:20px"><b>Suara pembaca di perangkat ini</b><br><span class="mute">Suara bertanda “Enhanced/Ditingkatkan” atau “Premium” paling halus. Di iPad: Pengaturan → Aksesibilitas → Konten Lisan → Suara → Bahasa Indonesia → unduh suara Damayanti versi Ditingkatkan/Premium, lalu buka ulang aplikasi.</span></p>
-<div class="f">${idVoices.length?`<select id="voiceSel" aria-label="Pilih suara pembaca">${idVoices.map(v=>`<option value="${esc(v.voiceURI)}" ${voice&&v.voiceURI===voice.voiceURI?'selected':''}>${esc(v.name)}${vScore(v)>=25?' ★':''}</option>`).join('')}</select>`:'<span class="mute">Belum ada suara bahasa Indonesia di perangkat ini.</span>'}<button class="btn soft" type="button" id="voiceTry">Coba suara</button></div>
+<div class="f"><select id="voiceSel" aria-label="Pilih suara pembaca">${Object.keys(CLIPS).length?`<option value="" ${useClips()?'selected':''}>Suara rekaman natural (disarankan)</option>`:''}<option value="device" ${!useClips()&&lsGet(LSV)==='device'&&!idVoices.some(v=>v.voiceURI===lsGet(LSV))?'selected':''}>Suara perangkat (otomatis)</option>${idVoices.map(v=>`<option value="${esc(v.voiceURI)}" ${!useClips()&&lsGet(LSV)===v.voiceURI?'selected':''}>${esc(v.name)}${vScore(v)>=25?' ★':''}</option>`).join('')}</select><button class="btn soft" type="button" id="voiceTry">Coba suara</button></div>
 ${fam?`<p style="margin-top:20px"><b>Kode keluarga</b><br><span style="font-size:24px;font-weight:800;letter-spacing:.08em">${esc(fam)}</span><br><span class="mute">Masukkan kode ini di perangkat lain, atau kirim link-nya.</span></p><div class="f"><button class="btn gold" type="button" id="copyLink">Salin link keluarga</button><button class="btn soft" type="button" id="leaveFam">Putuskan perangkat ini</button></div><div class="f"><input type="text" id="famLink" readonly aria-label="Link keluarga" placeholder="Link muncul di sini kalau tidak bisa disalin otomatis"></div>`:''}`;
   }else{
     h=`<p>PIN dipakai untuk masuk mode orang tua: menyetujui rutinitas, memberikan hadiah, dan mengubah pengaturan. Mode ini terkunci lagi otomatis setelah 10 menit tidak dipakai.</p><button class="btn gold" type="button" id="chgPin">Ganti PIN</button>`;
@@ -593,13 +605,13 @@ document.addEventListener('click',e=>{
   if(t.id==='kidDev'&&par){kidDev=!kidDev;lsSet(LSD,kidDev?'kid':'');if(kidDev){par=false;clearTimeout(parT);$('#ov').classList.remove('open');toast('Perangkat ini sekarang perangkat anak.')}else renderSet();render();return}
   if(t.id==='rejCancel'){rejecting=null;render();return}
   if(par&&(t.id==='playUse'||t.id==='playUndo')){const k=kid(),td=key(new Date());if(t.id==='playUse')k.play[td]=baseOf(profOf(td))+extraOn(k,td,'game');else delete k.play[td];saveKid(k);render();toast(t.id==='playUse'?'Waktu main hari ini ditandai sudah dipakai.':'Tanda dibatalkan.');return}
-  if(t.id==='sndT'){snd=!snd;lsSet(LSS,snd?'':'off');if(!snd&&'speechSynthesis' in window)speechSynthesis.cancel();render();if(snd){sfx('hi');say('Suara nyala.',1)}toast(snd?'Suara nyala.':'Suara mati.');return}
+  if(t.id==='sndT'){snd=!snd;lsSet(LSS,snd?'':'off');if(!snd){if('speechSynthesis' in window)speechSynthesis.cancel();for(const x of clipSrc)try{x.stop()}catch(e){}}render();if(snd){sfx('hi');say('Suara nyala.',1)}toast(snd?'Suara nyala.':'Suara mati.');return}
   if(t.id==='voiceTry'){say(`Halo, ${kid()?.name||'semua'}! Ayo kumpulkan bintang hari ini, ya.`,1);return}
   if(t.id==='hello'){if(Date.now()-lpStart<700)hello();return}
-  if(d.say){const k=kid(),tk=k&&k.tasks.find(x=>x.id===d.say);if(!tk)return;const on=(k.log[day]||[]).includes(tk.id),pe=(k.pend[day]||[]).includes(tk.id);sfx('tap');say(`${tk.name}${tk.time?', jam '+tk.time:''}. ${tk.stars} bintang. ${on?'Sudah disetujui.':pe?'Menunggu Ayah atau Bunda.':'Belum dikerjakan.'}`,1);return}
+  if(d.say){const k=kid(),tk=k&&k.tasks.find(x=>x.id===d.say);if(!tk)return;const on=(k.log[day]||[]).includes(tk.id),pe=(k.pend[day]||[]).includes(tk.id);sfx('tap');say([tk.name+'.',on?'Sudah disetujui.':pe?'Menunggu Ayah atau Bunda.':'Belum dikerjakan.'],1);return}
   if(d.kid){cur=d.kid;render()}
   else if(d.task)toggle(d.task);
-  else if(d.ask){const k=kid(),r=S.rewards.find(x=>x.id===d.ask);if(!r||balance(k)-reserved(k)<r.cost)return;if(r.limit&&usedOn(k,r.id,key(new Date()))>=r.limit){sfx('no');toast('Batas hari ini sudah tercapai.');return}k.req.push({id:uid(),rid:r.id,name:r.name,cost:r.cost,date:key(new Date())});saveKid(k);render();sfx('coin');say(`${praise()}! Minta ${r.name}. Tunggu Ayah atau Bunda ya.`);toast('Permintaan dikirim ke orang tua.')}
+  else if(d.ask){const k=kid(),r=S.rewards.find(x=>x.id===d.ask);if(!r||balance(k)-reserved(k)<r.cost)return;if(r.limit&&usedOn(k,r.id,key(new Date()))>=r.limit){sfx('no');toast('Batas hari ini sudah tercapai.');return}k.req.push({id:uid(),rid:r.id,name:r.name,cost:r.cost,date:key(new Date())});saveKid(k);render();sfx('coin');say([praise(),'Permintaan hadiah sudah dikirim. Tunggu Ayah atau Bunda, ya.']);toast('Permintaan dikirim ke orang tua.')}
   else if(d.give&&par){const k=kid(),r=S.rewards.find(x=>x.id===d.give);if(!r||balance(k)<r.cost)return;if(r.limit&&usedOn(k,r.id,key(new Date()))>=r.limit){sfx('no');toast('Batas hari ini sudah tercapai.');return}const old=snap(k);give(k,r);saveKid(k);render();boom(30);toast(`${k.name} mendapat: ${r.name}`,()=>restore(old))}
   else if(par&&d.rej){rejecting='t:'+d.rej;render()}
   else if(par&&d.rrej){rejecting='r:'+d.rrej;render()}
@@ -643,7 +655,7 @@ document.addEventListener('change',e=>{
   if(!par)return;touchPar();
   const t=e.target,d=t.dataset,v=t.value.trim();
   if(t.id==='pickKid'){editKid=v;renderSet();return}
-  if(e.target.id==='voiceSel'){lsSet(LSV,v);voice=idVoices.find(x=>x.voiceURI===v)||voice;say('Halo! Ini suara baruku.',1);return}
+  if(e.target.id==='voiceSel'){lsSet(LSV,v);voice=idVoices.find(x=>x.voiceURI===v)||voice;say(`Halo, ${kid()?.name||'semua'}! Ayo kumpulkan bintang hari ini, ya.`,1);return}
   if(d.kborn!==undefined){const k=S.kids.find(x=>x.id===d.kborn);if(/^\d{4}-\d{2}$/.test(v))k.born=v;else delete k.born;saveKid(k);renderSet();return}
   if(d.kname&&v){const k=S.kids.find(x=>x.id===d.kname);k.name=v;saveKid(k);render()}
   const ek=S.kids.find(x=>x.id===editKid);
