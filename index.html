@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2026.12.13-6">
+<meta name="app-version" content="2026.12.13-7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Daily Stars">
 <meta name="theme-color" content="#1b5fc1">
@@ -413,7 +413,7 @@ function unapprove(k,d,id){rm(k.log,d,id);if(k.by[d]){delete k.by[d][id];if(!Obj
 /* ---------- suara (Web Audio, tanpa file) + pembaca teks bahasa Indonesia ---------- */
 const SPK='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const MUTE='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-const LSS='dailystars.sound';let snd=lsGet(LSS)!=='off',AC=null,voice=null;
+const LSS='dailystars.sound',LSV='dailystars.voice';let snd=lsGet(LSS)!=='off',AC=null,voice=null,idVoices=[];
 function ac(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
 function tone(f,t0,dur,type='sine',vol=.16,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.05)}
 const SFX={tap:()=>tone(660,0,.08,'triangle',.12),
@@ -425,9 +425,11 @@ const SFX={tap:()=>tone(660,0,.08,'triangle',.12),
   no:()=>{tone(392,0,.18,'sine',.13);tone(330,.16,.3,'sine',.13,262)},
   hi:()=>{tone(587,0,.12,'triangle');tone(880,.11,.22,'triangle')}};
 function sfx(n){if(snd)try{SFX[n]()}catch(e){}}
-function pickVoice(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/^id[-_]?/i.test(x.lang))||null}catch(e){}}
+/* pilih suara Indonesia paling natural yang tersedia di perangkat: Premium/Enhanced (iPad), Natural/Online (Edge), Google (Android/Chrome) */
+const vScore=v=>{const n=(v.name+' '+v.voiceURI).toLowerCase();return (/premium/.test(n)?50:0)+(/enhanced|ditingkatkan/.test(n)?40:0)+(/natural|neural|online/.test(n)?35:0)+(/google/.test(n)?25:0)+(/compact|eloquence|espeak/.test(n)?-30:0)+(v.localService?0:5)};
+function pickVoice(){try{idVoices=speechSynthesis.getVoices().filter(x=>/^id([-_]|$)/i.test(x.lang)).sort((a,b)=>vScore(b)-vScore(a));const want=lsGet(LSV);voice=idVoices.find(x=>x.voiceURI===want)||idVoices[0]||null;if($('#voiceSel'))renderSet()}catch(e){}}
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function say(t,force){if(!snd||!('speechSynthesis' in window)||(par&&!force))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';if(voice)u.voice=voice;u.rate=.95;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
+function say(t,force){if(!snd||!('speechSynthesis' in window)||(par&&!force))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';if(voice)u.voice=voice;u.rate=vScore(voice||{name:'',voiceURI:''})>=25?1:.92;u.pitch=1;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 const PRAISE=['Hebat','Keren','Mantap','Masya Allah','Luar biasa','Pintar'];
 const praise=()=>PRAISE[Math.floor(Math.random()*PRAISE.length)];
 const greet=()=>({pagi:'Selamat pagi',siang:'Selamat siang',sore:'Selamat sore',malam:'Selamat malam'})[nowPart()];
@@ -456,7 +458,7 @@ function toggle(id){
   }else{
     const t=k.tasks.find(x=>x.id===id);
     if(on){sfx('tap');say(`${t.name} sudah disetujui. Dapat ${t.stars} bintang!`);toast('Sudah disetujui orang tua.');return}
-    if(pe){rm(k.pend,day,id);sfx('undo');say('Dibatalkan.')}else{add(k.pend,day,id);clearRej(k,day,id);sfx('pend');say(`${praise()}! ${t.name}. Tunggu Ayah atau Bunda cek ya.`)}
+    if(pe){rm(k.pend,day,id);sfx('undo');say('Dibatalkan.')}else{add(k.pend,day,id);clearRej(k,day,id);sfx('pend');say(`${praise()}! ${t.name}, sudah dikerjakan. Nanti Ayah atau Bunda cek, ya.`)}
   }
   saveKid(k);render();popEl(`[data-task="${id}"]`);if(!(k.log[day]||[]).includes(id)&&(k.pend[day]||[]).includes(id)||par&&(k.log[day]||[]).includes(id))burst(document.querySelector(`[data-task="${id}"]`));
 }
@@ -573,6 +575,8 @@ ${ageBox()}
     h=`<p><b>Siapa yang memakai perangkat ini?</b> Nama ini dicatat saat menyetujui rutinitas atau memberikan hadiah.</p><div class="who" style="justify-content:flex-start">${['Ayah','Bunda'].map(n=>`<button class="btn soft" type="button" data-who="${n}" aria-pressed="${who===n}">${n}</button>`).join('')}</div>
 <p style="margin-top:20px"><b>Perangkat anak</b><br>${kidDev?'Perangkat ini sedang menjadi perangkat anak: tombol Orang tua disembunyikan.':'Pakai di iPad anak: tombol Orang tua disembunyikan, jadi anak tidak bisa mencoba-coba PIN.'} Untuk masuk mode orang tua di perangkat anak, <b>tekan dan tahan logo bintang selama 3 detik</b>.</p>
 <button class="btn ${kidDev?'soft':'gold'}" type="button" id="kidDev">${kidDev?'Jadikan perangkat biasa':'Jadikan perangkat anak'}</button>
+<p style="margin-top:20px"><b>Suara pembaca di perangkat ini</b><br><span class="mute">Suara bertanda “Enhanced/Ditingkatkan” atau “Premium” paling halus. Di iPad: Pengaturan → Aksesibilitas → Konten Lisan → Suara → Bahasa Indonesia → unduh suara Damayanti versi Ditingkatkan/Premium, lalu buka ulang aplikasi.</span></p>
+<div class="f">${idVoices.length?`<select id="voiceSel" aria-label="Pilih suara pembaca">${idVoices.map(v=>`<option value="${esc(v.voiceURI)}" ${voice&&v.voiceURI===voice.voiceURI?'selected':''}>${esc(v.name)}${vScore(v)>=25?' ★':''}</option>`).join('')}</select>`:'<span class="mute">Belum ada suara bahasa Indonesia di perangkat ini.</span>'}<button class="btn soft" type="button" id="voiceTry">Coba suara</button></div>
 ${fam?`<p style="margin-top:20px"><b>Kode keluarga</b><br><span style="font-size:24px;font-weight:800;letter-spacing:.08em">${esc(fam)}</span><br><span class="mute">Masukkan kode ini di perangkat lain, atau kirim link-nya.</span></p><div class="f"><button class="btn gold" type="button" id="copyLink">Salin link keluarga</button><button class="btn soft" type="button" id="leaveFam">Putuskan perangkat ini</button></div><div class="f"><input type="text" id="famLink" readonly aria-label="Link keluarga" placeholder="Link muncul di sini kalau tidak bisa disalin otomatis"></div>`:''}`;
   }else{
     h=`<p>PIN dipakai untuk masuk mode orang tua: menyetujui rutinitas, memberikan hadiah, dan mengubah pengaturan. Mode ini terkunci lagi otomatis setelah 10 menit tidak dipakai.</p><button class="btn gold" type="button" id="chgPin">Ganti PIN</button>`;
@@ -590,6 +594,7 @@ document.addEventListener('click',e=>{
   if(t.id==='rejCancel'){rejecting=null;render();return}
   if(par&&(t.id==='playUse'||t.id==='playUndo')){const k=kid(),td=key(new Date());if(t.id==='playUse')k.play[td]=baseOf(profOf(td))+extraOn(k,td,'game');else delete k.play[td];saveKid(k);render();toast(t.id==='playUse'?'Waktu main hari ini ditandai sudah dipakai.':'Tanda dibatalkan.');return}
   if(t.id==='sndT'){snd=!snd;lsSet(LSS,snd?'':'off');if(!snd&&'speechSynthesis' in window)speechSynthesis.cancel();render();if(snd){sfx('hi');say('Suara nyala.',1)}toast(snd?'Suara nyala.':'Suara mati.');return}
+  if(t.id==='voiceTry'){say(`Halo, ${kid()?.name||'semua'}! Ayo kumpulkan bintang hari ini, ya.`,1);return}
   if(t.id==='hello'){if(Date.now()-lpStart<700)hello();return}
   if(d.say){const k=kid(),tk=k&&k.tasks.find(x=>x.id===d.say);if(!tk)return;const on=(k.log[day]||[]).includes(tk.id),pe=(k.pend[day]||[]).includes(tk.id);sfx('tap');say(`${tk.name}${tk.time?', jam '+tk.time:''}. ${tk.stars} bintang. ${on?'Sudah disetujui.':pe?'Menunggu Ayah atau Bunda.':'Belum dikerjakan.'}`,1);return}
   if(d.kid){cur=d.kid;render()}
@@ -638,6 +643,7 @@ document.addEventListener('change',e=>{
   if(!par)return;touchPar();
   const t=e.target,d=t.dataset,v=t.value.trim();
   if(t.id==='pickKid'){editKid=v;renderSet();return}
+  if(e.target.id==='voiceSel'){lsSet(LSV,v);voice=idVoices.find(x=>x.voiceURI===v)||voice;say('Halo! Ini suara baruku.',1);return}
   if(d.kborn!==undefined){const k=S.kids.find(x=>x.id===d.kborn);if(/^\d{4}-\d{2}$/.test(v))k.born=v;else delete k.born;saveKid(k);renderSet();return}
   if(d.kname&&v){const k=S.kids.find(x=>x.id===d.kname);k.name=v;saveKid(k);render()}
   const ek=S.kids.find(x=>x.id===editKid);
