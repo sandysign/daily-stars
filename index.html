@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2026.12.13-5">
+<meta name="app-version" content="2026.12.13-6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Daily Stars">
 <meta name="theme-color" content="#1b5fc1">
@@ -185,7 +185,19 @@ footer{padding-top:28px;padding-bottom:40px;color:var(--mute);font-size:14px;tex
 /* bright extras */
 .card{box-shadow:0 8px 0 rgba(26,35,64,.06),0 14px 30px rgba(26,35,64,.08)}
 .prog i{background:linear-gradient(90deg,#ffd23f,#ff9f0a)}
-@media(prefers-reduced-motion:reduce){#boom{display:none}.prog i,.prog u,.task,header{transition:none}}
+.tasks li{display:flex;gap:8px;align-items:stretch}.tasks li .task{flex:1;min-width:0}
+.say{flex:none;width:52px;padding:0;border-radius:18px;border:2px solid var(--line);background:var(--card);color:var(--icon);display:grid;place-items:center}
+.say:active{transform:scale(.94)}
+.sndb{width:48px;height:48px;padding:0;border-radius:50%;display:inline-grid;place-items:center}
+#hello{border:0;background:none;padding:0;border-radius:50%;line-height:0;cursor:pointer}
+#hello.spin svg{animation:spin .8s ease-out}
+@media(max-width:420px){.say{width:44px;border-radius:14px}.tasks li{gap:6px}}
+@keyframes spin{50%{transform:rotate(200deg) scale(1.35)}to{transform:rotate(360deg) scale(1)}}
+.task.pop{animation:pop .45s ease-out}
+@keyframes pop{35%{transform:scale(1.05)}70%{transform:scale(.98)}to{transform:none}}
+#boom .sp{position:fixed;top:0;left:0;animation:fly .75s ease-out forwards}
+@keyframes fly{from{transform:translate(var(--x),var(--y)) scale(.4);opacity:1}to{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) scale(1) rotate(160deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#boom{display:none}.task.pop,#hello.spin svg{animation:none}.prog i,.prog u,.task,header{transition:none}}
 </style>
 </head>
 <body>
@@ -197,7 +209,7 @@ footer{padding-top:28px;padding-bottom:40px;color:var(--mute);font-size:14px;tex
 </svg>
 <div class="wrap">
 <div class="top">
-<div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.3 6.9.9-5 4.8 1.2 6.8L12 17.3l-6.1 3.3 1.2-6.8-5-4.8 6.9-.9z" fill="#ffc21a" stroke="#ff9f0a" stroke-width="1.2" stroke-linejoin="round"/></svg><h1>Daily Stars</h1></div>
+<div class="logo"><button type="button" id="hello" aria-label="Sapa aku"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.3 6.9.9-5 4.8 1.2 6.8L12 17.3l-6.1 3.3 1.2-6.8-5-4.8 6.9-.9z" fill="#ffc21a" stroke="#ff9f0a" stroke-width="1.2" stroke-linejoin="round"/></svg></button><h1>Daily Stars</h1></div>
 <div class="acts" id="acts"></div>
 </div>
 <div class="pmode"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Mode orang tua aktif<span id="pmw"></span></div>
@@ -257,7 +269,7 @@ const isSholat=t=>/sholat|shalat|solat/i.test(t.name||'');
 let cur=null,day=key(new Date()),mode='local',db=null,loaded=false,tab='kids',editKid=null,undoFn=null,toastT=0,par=false,parT=0;
 const LSD='dailystars.device',LSW='dailystars.who';
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
-let kidDev=lsGet(LSD)==='kid',who=lsGet(LSW),rejecting=null,need=false;
+let lpStart=0,kidDev=lsGet(LSD)==='kid',who=lsGet(LSW),rejecting=null,need=false;
 let pinStep=null,pinBuf='',pinFirst='';
 const timers={};
 
@@ -289,7 +301,7 @@ const kid=()=>S.kids.find(k=>k.id===cur)||S.kids[0];
 
 function render(){
   document.body.classList.toggle('par',par);
-  $('#acts').innerHTML=par?`<button class="btn ghost" type="button" id="openSet">Atur</button><button class="btn gold" type="button" id="exitPar">${LOCK}Kunci</button>`:kidDev?'':`<button class="btn ghost" type="button" id="enterPar">${LOCK}Orang tua</button>`;
+  $('#acts').innerHTML=`<button class="btn ghost sndb" type="button" id="sndT" aria-pressed="${snd}" aria-label="Suara">${snd?SPK:MUTE}</button>`+(par?`<button class="btn ghost" type="button" id="openSet">Atur</button><button class="btn gold" type="button" id="exitPar">${LOCK}Kunci</button>`:kidDev?'':`<button class="btn ghost" type="button" id="enterPar">${LOCK}Orang tua</button>`);
   $('#pmw').textContent=who?' · '+who:'';
   const ks=[...S.kids].sort((a,b)=>(a.order||0)-(b.order||0));
   if(!S.kids.find(k=>k.id===cur))cur=ks[0]?.id||null;
@@ -330,7 +342,7 @@ function render(){
     const by=k.by[day]?.[t.id],rj=!on&&!pe&&k.rej[day]?.[t.id];
     const st=on?'Disetujui'+(by?' '+esc(by):''):pe?(par?'Menunggu · ketuk untuk setujui':'Menunggu verifikasi'):rj?'Ditolak '+esc(rj.by)+(rj.note?': '+esc(rj.note):'')+(par?'':' · coba lagi ya'):'';
     const sr=`${t.name}${t.time?', jam '+t.time:''}, ${t.stars} bintang. ${on?'Sudah disetujui':pe?'Menunggu verifikasi':rj?'Ditolak':'Belum dikerjakan'}.`;
-    return `<li><button class="task ${on?'on':pe?'pe':''}" style="--tc:var(--${partOf(t)})" type="button" data-task="${esc(t.id)}" aria-pressed="${on||pe}" aria-label="${esc(sr)}" ${on&&!par?'aria-disabled="true"':''}><span class="ic">${icon(iconOf(t))}</span><span class="nm"><b>${esc(t.name)}${t.time?` <span class="mute" style="font-weight:700">· ${esc(t.time)}</span>`:''}${t.days?.length?'<span class="tag">Jadwal</span>':''}</b>${st?`<em class="${rj?'r':''}">${st}</em>`:''}</span><span class="stars">${starTag(t.stars,on)}</span><span class="chk">${on?CHECK:pe?CLOCK:''}</span></button></li>`};
+    return `<li><button class="task ${on?'on':pe?'pe':''}" style="--tc:var(--${partOf(t)})" type="button" data-task="${esc(t.id)}" aria-pressed="${on||pe}" aria-label="${esc(sr)}" ${on&&!par?'aria-disabled="true"':''}><span class="ic">${icon(iconOf(t))}</span><span class="nm"><b>${esc(t.name)}${t.time?` <span class="mute" style="font-weight:700">· ${esc(t.time)}</span>`:''}${t.days?.length?'<span class="tag">Jadwal</span>':''}</b>${st?`<em class="${rj?'r':''}">${st}</em>`:''}</span><span class="stars">${starTag(t.stars,on)}</span><span class="chk">${on?CHECK:pe?CLOCK:''}</span></button><button class="say" type="button" data-say="${esc(t.id)}" aria-label="Dengarkan: ${esc(t.name)}">${SPK}</button></li>`};
   const np=day===today?nowPart():'';
   const tasks=PARTS.map(([pk,pl])=>{const g=dt.filter(t=>partOf(t)===pk).sort((a,b)=>(a.time||'').localeCompare(b.time||''));if(!g.length)return '';
     const gd=g.filter(t=>done.includes(t.id)).length;
@@ -398,15 +410,55 @@ const byName=()=>who||'Orang tua';
 function approve(k,d,id){rm(k.pend,d,id);add(k.log,d,id);(k.by[d]||(k.by[d]={}))[id]=byName();clearRej(k,d,id)}
 function clearRej(k,d,id){if(k.rej[d]){delete k.rej[d][id];if(!Object.keys(k.rej[d]).length)delete k.rej[d]}}
 function unapprove(k,d,id){rm(k.log,d,id);if(k.by[d]){delete k.by[d][id];if(!Object.keys(k.by[d]).length)delete k.by[d]}}
+/* ---------- suara (Web Audio, tanpa file) + pembaca teks bahasa Indonesia ---------- */
+const SPK='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const MUTE='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const LSS='dailystars.sound';let snd=lsGet(LSS)!=='off',AC=null,voice=null;
+function ac(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function tone(f,t0,dur,type='sine',vol=.16,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.05)}
+const SFX={tap:()=>tone(660,0,.08,'triangle',.12),
+  pend:()=>{tone(523,0,.12,'triangle');tone(784,.09,.2,'triangle')},
+  undo:()=>tone(440,0,.2,'sine',.12,262),
+  ok:()=>[784,988,1175,1568].forEach((f,i)=>tone(f,i*.07,.24,'triangle',.13)),
+  all:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.3,'square',.06));tone(1047,.55,.7,'triangle',.15);tone(1319,.55,.7,'triangle',.1);tone(1568,.55,.7,'triangle',.07)},
+  coin:()=>{tone(988,0,.09,'square',.07);tone(1319,.09,.35,'square',.07)},
+  no:()=>{tone(392,0,.18,'sine',.13);tone(330,.16,.3,'sine',.13,262)},
+  hi:()=>{tone(587,0,.12,'triangle');tone(880,.11,.22,'triangle')}};
+function sfx(n){if(snd)try{SFX[n]()}catch(e){}}
+function pickVoice(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/^id[-_]?/i.test(x.lang))||null}catch(e){}}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(t,force){if(!snd||!('speechSynthesis' in window)||(par&&!force))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';if(voice)u.voice=voice;u.rate=.95;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
+const PRAISE=['Hebat','Keren','Mantap','Masya Allah','Luar biasa','Pintar'];
+const praise=()=>PRAISE[Math.floor(Math.random()*PRAISE.length)];
+const greet=()=>({pagi:'Selamat pagi',siang:'Selamat siang',sore:'Selamat sore',malam:'Selamat malam'})[nowPart()];
+function burst(el,n=10){if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=el.getBoundingClientRect(),x=r.left+r.width-60,y=r.top+r.height/2-10,b=$('#boom');
+  for(let i=0;i<n;i++){const w=document.createElement('div');w.innerHTML=star(16+Math.random()*10,true);const sv=w.firstChild,a=Math.PI*2*i/n,d=50+Math.random()*40;sv.classList.add('sp');sv.style.cssText+=`--x:${x}px;--y:${y}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px`;b.appendChild(sv);setTimeout(()=>sv.remove(),900)}}
+function popEl(sel){const e=document.querySelector(sel);if(!e)return;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+const allDone=(k,d)=>{const l=k.log[d]||[],dt=dayTasks(k,d);return dt.length&&dt.every(t=>l.includes(t.id))};
+function hello(){const k=kid();sfx('hi');const h=$('#hello');h.classList.remove('spin');void h.offsetWidth;h.classList.add('spin');if(!k){say(greet()+'!',1);return}
+  const td=key(new Date()),dt=dayTasks(k,td),l=k.log[td]||[],p=k.pend[td]||[],left=dt.filter(t=>!l.includes(t.id)&&!p.includes(t.id)),np=nowPart(),nx=left.find(t=>partOf(t)===np)||left[0];
+  say(`${greet()}, ${k.name}! Hari ini sudah dapat ${dayStars(k,td)} bintang. `+(left.length?`Masih ada ${left.length} tugas lagi. ${nx?'Ayo, '+nx.name+'!':''}`:'Semua tugas sudah dikerjakan. Hebat sekali!'),1)}
+/* suara saat orang tua menyetujui dari HP lain (perangkat anak) */
+function notifyRemote(prev,k){if(par||!prev)return;const td=key(new Date());
+  const was=prev.log[td]||[],now=k.log[td]||[],newOk=now.filter(id=>!was.includes(id)).map(id=>k.tasks.find(t=>t.id===id)).filter(Boolean);
+  const newSp=k.spent.filter(x=>!prev.spent.some(y=>y.id===x.id));
+  const newRj=Object.keys(k.rej[td]||{}).filter(id=>!(prev.rej[td]||{})[id]).map(id=>k.tasks.find(t=>t.id===id)).filter(Boolean);
+  if(newOk.length){const by=k.by[td]?.[newOk[0].id]||'Orang tua',n=newOk.reduce((a,t)=>a+t.stars,0);
+    if(allDone(k,td)&&!allDone(prev,td)){sfx('all');boom(40);say(`Masya Allah! ${by} menyetujui. Semua tugas hari ini selesai. Ibrahim hebat!`.replace('Ibrahim',k.name))}
+    else{sfx('ok');boom(8);say(`${praise()}! ${by} menyetujui ${newOk.length>1?newOk.length+' tugas':newOk[0].name}. Dapat ${n} bintang!`)}}
+  else if(newSp.length){sfx('coin');boom(30);say(`Hore! ${newSp[0].name}!`)}
+  else if(newRj.length){sfx('no');say(`${newRj[0].name} belum disetujui. Coba lagi ya.`)}
+  else if(k.rnote.length>prev.rnote.length){const n=k.rnote[k.rnote.length-1];sfx('no');say(`Permintaan ${n.name} belum boleh. ${n.note||''}`)}}
 function toggle(id){
   const k=kid(),on=(k.log[day]||[]).includes(id),pe=(k.pend[day]||[]).includes(id);
   if(par){
-    if(on)unapprove(k,day,id);else{approve(k,day,id);celebrate(k)}
+    if(on){unapprove(k,day,id);sfx('undo')}else{approve(k,day,id);celebrate(k);sfx(allDone(k,day)?'all':'ok')}
   }else{
-    if(on){toast('Sudah disetujui orang tua.');return}
-    if(pe)rm(k.pend,day,id);else{add(k.pend,day,id);clearRej(k,day,id);boom(5)}
+    const t=k.tasks.find(x=>x.id===id);
+    if(on){sfx('tap');say(`${t.name} sudah disetujui. Dapat ${t.stars} bintang!`);toast('Sudah disetujui orang tua.');return}
+    if(pe){rm(k.pend,day,id);sfx('undo');say('Dibatalkan.')}else{add(k.pend,day,id);clearRej(k,day,id);sfx('pend');say(`${praise()}! ${t.name}. Tunggu Ayah atau Bunda cek ya.`)}
   }
-  saveKid(k);render();
+  saveKid(k);render();popEl(`[data-task="${id}"]`);if(!(k.log[day]||[]).includes(id)&&(k.pend[day]||[]).includes(id)||par&&(k.log[day]||[]).includes(id))burst(document.querySelector(`[data-task="${id}"]`));
 }
 function celebrate(k){const l=k.log[day]||[],dt=dayTasks(k,day);boom(dt.length&&dt.every(t=>l.includes(t.id))?40:8)}
 function give(k,r,date){const rid=r.rid||r.id,R0=rwOf(rid),e={id:uid(),rid,name:r.name,cost:r.cost,date:date||key(new Date()),by:byName()};if(R0?.kind){e.kind=R0.kind;e.minutes=+R0.minutes||0}k.spent.push(e)}
@@ -537,20 +589,23 @@ document.addEventListener('click',e=>{
   if(t.id==='kidDev'&&par){kidDev=!kidDev;lsSet(LSD,kidDev?'kid':'');if(kidDev){par=false;clearTimeout(parT);$('#ov').classList.remove('open');toast('Perangkat ini sekarang perangkat anak.')}else renderSet();render();return}
   if(t.id==='rejCancel'){rejecting=null;render();return}
   if(par&&(t.id==='playUse'||t.id==='playUndo')){const k=kid(),td=key(new Date());if(t.id==='playUse')k.play[td]=baseOf(profOf(td))+extraOn(k,td,'game');else delete k.play[td];saveKid(k);render();toast(t.id==='playUse'?'Waktu main hari ini ditandai sudah dipakai.':'Tanda dibatalkan.');return}
+  if(t.id==='sndT'){snd=!snd;lsSet(LSS,snd?'':'off');if(!snd&&'speechSynthesis' in window)speechSynthesis.cancel();render();if(snd){sfx('hi');say('Suara nyala.',1)}toast(snd?'Suara nyala.':'Suara mati.');return}
+  if(t.id==='hello'){if(Date.now()-lpStart<700)hello();return}
+  if(d.say){const k=kid(),tk=k&&k.tasks.find(x=>x.id===d.say);if(!tk)return;const on=(k.log[day]||[]).includes(tk.id),pe=(k.pend[day]||[]).includes(tk.id);sfx('tap');say(`${tk.name}${tk.time?', jam '+tk.time:''}. ${tk.stars} bintang. ${on?'Sudah disetujui.':pe?'Menunggu Ayah atau Bunda.':'Belum dikerjakan.'}`,1);return}
   if(d.kid){cur=d.kid;render()}
   else if(d.task)toggle(d.task);
-  else if(d.ask){const k=kid(),r=S.rewards.find(x=>x.id===d.ask);if(!r||balance(k)-reserved(k)<r.cost)return;if(r.limit&&usedOn(k,r.id,key(new Date()))>=r.limit){toast('Batas hari ini sudah tercapai.');return}k.req.push({id:uid(),rid:r.id,name:r.name,cost:r.cost,date:key(new Date())});saveKid(k);render();toast('Permintaan dikirim ke orang tua.')}
-  else if(d.give&&par){const k=kid(),r=S.rewards.find(x=>x.id===d.give);if(!r||balance(k)<r.cost)return;if(r.limit&&usedOn(k,r.id,key(new Date()))>=r.limit){toast('Batas hari ini sudah tercapai.');return}const old=snap(k);give(k,r);saveKid(k);render();boom(30);toast(`${k.name} mendapat: ${r.name}`,()=>restore(old))}
+  else if(d.ask){const k=kid(),r=S.rewards.find(x=>x.id===d.ask);if(!r||balance(k)-reserved(k)<r.cost)return;if(r.limit&&usedOn(k,r.id,key(new Date()))>=r.limit){sfx('no');toast('Batas hari ini sudah tercapai.');return}k.req.push({id:uid(),rid:r.id,name:r.name,cost:r.cost,date:key(new Date())});saveKid(k);render();sfx('coin');say(`${praise()}! Minta ${r.name}. Tunggu Ayah atau Bunda ya.`);toast('Permintaan dikirim ke orang tua.')}
+  else if(d.give&&par){const k=kid(),r=S.rewards.find(x=>x.id===d.give);if(!r||balance(k)<r.cost)return;if(r.limit&&usedOn(k,r.id,key(new Date()))>=r.limit){sfx('no');toast('Batas hari ini sudah tercapai.');return}const old=snap(k);give(k,r);saveKid(k);render();boom(30);toast(`${k.name} mendapat: ${r.name}`,()=>restore(old))}
   else if(par&&d.rej){rejecting='t:'+d.rej;render()}
   else if(par&&d.rrej){rejecting='r:'+d.rrej;render()}
-  else if(par&&d.ok){const k=kid(),[dd,id]=d.ok.split('|'),old=snap(k);approve(k,dd,id);boom(8);saveKid(k);render();toast('Disetujui.',()=>restore(old))}
+  else if(par&&d.ok){const k=kid(),[dd,id]=d.ok.split('|'),old=snap(k);approve(k,dd,id);boom(8);sfx('ok');saveKid(k);render();toast('Disetujui.',()=>restore(old))}
   else if(par&&d.rok){const k=kid(),q=k.req.find(x=>x.id===d.rok),old=snap(k);if(!q)return;
     if(q.date!==key(new Date())&&rwOf(q.rid)?.kind){toast('Permintaan tambahan waktu sudah hangus (bukan hari ini). Tolak saja.');return}
     if(balance(k)<q.cost){toast('Bintang tidak cukup.');return}
-    k.req=k.req.filter(x=>x.id!==q.id);give(k,q);boom(30);saveKid(k);render();toast(`${q.name} diberikan.`,()=>restore(old))}
+    k.req=k.req.filter(x=>x.id!==q.id);give(k,q);boom(30);sfx('coin');saveKid(k);render();toast(`${q.name} diberikan.`,()=>restore(old))}
   else if(t.id==='okAll'&&par){const k=kid(),old=snap(k);for(const dd of Object.keys(k.pend))for(const id of [...k.pend[dd]])if(k.tasks.some(x=>x.id===id))approve(k,dd,id);
     for(const q of [...k.req])if(balance(k)>=q.cost&&!(q.date!==key(new Date())&&rwOf(q.rid)?.kind)){k.req=k.req.filter(x=>x.id!==q.id);give(k,q)}
-    saveKid(k);render();boom(40);toast('Semua disetujui.',()=>restore(old))}
+    saveKid(k);render();boom(40);sfx('all');toast('Semua disetujui.',()=>restore(old))}
   else if(t.id==='prev'){day=shift(day,-1);render()}
   else if(t.id==='next'){if(day<key(new Date()))day=shift(day,1);render()}
   else if(t.id==='enterPar')openPin(S.pin?'enter':'new');
@@ -604,7 +659,7 @@ document.addEventListener('submit',e=>{
   if(f.id==='rejF'&&rejecting){const k=kid(),old=snap(k),note=$('#rejNote').value.trim().slice(0,120),r=rejecting;rejecting=null;
     if(r.startsWith('t:')){const[dd,id]=r.slice(2).split('|');rm(k.pend,dd,id);(k.rej[dd]||(k.rej[dd]={}))[id]={note,by:byName()}}
     else{const q=k.req.find(x=>x.id===r.slice(2));if(q){k.req=k.req.filter(x=>x.id!==q.id);k.rnote.push({id:uid(),name:q.name,note,by:byName(),date:key(new Date())});k.rnote=k.rnote.slice(-10)}}
-    saveKid(k);render();toast('Ditolak.',()=>restore(old));return}
+    saveKid(k);render();sfx('no');toast('Ditolak.',()=>restore(old));return}
   if(f.id==='addKid'){const n=$('#newKidName').value.trim();if(!n)return;const k=newKid(n,COLORS[S.kids.length%COLORS.length]);S.kids.push(k);cur=editKid=k.id;saveKid(k);render();renderSet();$('#newKidName').focus()}
   if(f.id==='addTask'){const k=S.kids.find(x=>x.id===editKid),n=$('#newTask').value.trim();if(!n)return;k.tasks.push({id:uid(),name:n,stars:Math.max(1,Math.round(+$('#newTaskStar').value)||1)});saveKid(k);render();renderSet();$('#newTask').focus()}
   if(f.id==='addRew'){const n=$('#newRew').value.trim(),c=Math.round(+$('#newRewCost').value);if(!n||!(c>0))return;S.rewards.push({id:uid(),name:n,cost:c});saveApp();render();renderSet();$('#newRew').focus()}
@@ -616,9 +671,10 @@ document.addEventListener('keydown',e=>{
 });
 
 {let lp=0;const lg=$('.logo'),stop=()=>clearTimeout(lp);
-  lg.addEventListener('pointerdown',()=>{if(par||!kidDev)return;lp=setTimeout(()=>openPin(S.pin?'enter':'new'),3000)});
+  lg.addEventListener('pointerdown',()=>{lpStart=Date.now();if(par||!kidDev)return;lp=setTimeout(()=>openPin(S.pin?'enter':'new'),3000)});
   for(const ev of['pointerup','pointerleave','pointercancel'])lg.addEventListener(ev,stop);
   lg.addEventListener('contextmenu',e=>e.preventDefault())}
+document.addEventListener('pointerdown',()=>{if(snd)ac()},{once:true,capture:true});
 /* ---------- dialog focus (WCAG 2.4.3) ---------- */
 {const last={};const foc=el=>[...el.querySelectorAll('button:not([disabled]),input,select,[tabindex]')].filter(x=>x.offsetParent!==null);
  for(const id of['ov','pinOv']){const el=document.getElementById(id);let was=false;
@@ -655,6 +711,7 @@ function startSync(code){
   unsub.push(db.collection('kids').onSnapshot(s=>{
     const nk=s.docs.map(x=>fix({...JSON.parse(JSON.stringify(x.data())),id:x.id})).map(k=>{const p=S.kids.find(y=>y.id===k.id);return timers[k.id]&&p?p:k});
     for(const k of S.kids)if(timers[k.id]&&!nk.some(y=>y.id===k.id))nk.push(k);
+    if(loaded)for(const k of nk){const p=S.kids.find(y=>y.id===k.id);if(p&&p!==k)try{notifyRemote(p,k)}catch(e){}}
     S.kids=nk;
     gotK=true;ready();
     if($('#ov').classList.contains('open')&&!$('#ov').contains(document.activeElement))renderSet();
