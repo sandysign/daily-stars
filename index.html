@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2026.12.13-8">
+<meta name="app-version" content="2026.12.15-1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Daily Stars">
 <meta name="theme-color" content="#1b5fc1">
@@ -159,6 +159,10 @@ footer{padding-top:28px;padding-bottom:40px;color:var(--mute);font-size:14px;tex
 .logo{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .rejf{display:flex;gap:6px;flex-wrap:wrap;width:100%}
 .rejf input{flex:1 1 200px;min-height:40px;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+.penw{margin:14px 0 0}.pent{margin:0 0 6px;font-weight:800;color:var(--red)}
+.penl{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}.penl li{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 12px;border-radius:12px;background:#ffecec;border:2px solid #f3b4b0;font-weight:700}.penl li>span{flex:1}.penl b{color:var(--red)}
+.penb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pbtn{background:#fff;border:2px solid var(--red);color:var(--red)}
+.hist li.mn b{color:var(--red)}
 .rn{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#ffecec;font-weight:700;font-size:15px}
 .who{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 .who .btn{min-width:120px;min-height:56px;font-size:18px}
@@ -257,7 +261,9 @@ const CLOCK='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
 const LOCK='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
 
 /* kid: {id,name,color,order,tasks:[{id,name,stars}],log:{date:[taskId]} (disetujui),pend:{date:[taskId]} (menunggu),spent:[...],req:[...],past:{taskId:stars}} */
-let S={kids:[],rewards:[],pin:'',play:null};
+let S={kids:[],rewards:[],pin:'',play:null,pen:null};
+const PEN_DEF=[{id:'pmukul',name:'Memukul',stars:3},{id:'pmarah',name:'Marah-marah',stars:3},{id:'pngaji',name:'Tidak mengaji',stars:5}];
+const penList=()=>Array.isArray(S.pen)?S.pen:PEN_DEF;
 const PLAY_DEF={v:2,wk:{base:30},we:{base:60},weDays:[5,6,0],sholat:3};
 const cfgPlay=()=>(S.play&&S.play.v===2)?S.play:PLAY_DEF;
 const profOf=d=>(cfgPlay().weDays||[]).includes(parse(d).getDay())?'we':'wk';
@@ -273,11 +279,12 @@ let lpStart=0,kidDev=lsGet(LSD)==='kid',who=lsGet(LSW),rejecting=null,need=false
 let pinStep=null,pinBuf='',pinFirst='';
 const timers={};
 
-const fix=k=>{k.log=k.log||{};k.pend=k.pend||{};k.spent=k.spent||[];k.req=k.req||[];k.tasks=k.tasks||[];k.by=k.by||{};k.rej=k.rej||{};k.rnote=k.rnote||[];k.play=k.play||{};return k};
+const fix=k=>{k.log=k.log||{};k.pend=k.pend||{};k.spent=k.spent||[];k.req=k.req||[];k.tasks=k.tasks||[];k.by=k.by||{};k.rej=k.rej||{};k.rnote=k.rnote||[];k.play=k.play||{};k.minus=k.minus||[];return k};
 const tStars=(k,id)=>k.tasks.find(x=>x.id===id)?.stars??k.past?.[id]??1;
 function earned(k){let n=0;for(const d in k.log)for(const id of k.log[d])n+=tStars(k,id);return n}
 const dayStars=(k,d,src='log')=>(k[src][d]||[]).reduce((n,id)=>n+tStars(k,id),0);
-const balance=k=>earned(k)-k.spent.reduce((n,s)=>n+s.cost,0);
+const minusSum=k=>k.minus.reduce((n,m)=>n+m.stars,0);
+const balance=k=>earned(k)-k.spent.reduce((n,s)=>n+s.cost,0)-minusSum(k);
 const reserved=k=>k.req.reduce((n,s)=>n+s.cost,0);
 const pendCount=k=>Object.values(k.pend).reduce((n,a)=>n+a.length,0)+k.req.length;
 const onDay=(t,d)=>!t.days||!t.days.length||t.days.includes(parse(d).getDay());
@@ -337,7 +344,7 @@ function render(){
     const b=full?`<span class="need">Sudah ${r.limit}×<br>hari ini</span>`:par?`<button class="btn gold" type="button" data-give="${esc(r.id)}" ${bal<r.cost?'disabled':''}>Tukar</button>`:asked?`<button class="btn soft" type="button" disabled>Menunggu</button>`:avail<r.cost?`<span class="need">Kurang<br>${r.cost-avail} ★</span>`:`<button class="btn gold" type="button" data-ask="${esc(r.id)}" aria-label="Minta ${esc(r.name)}">Minta</button>`;
     return `<div class="rw"><span>${esc(r.name)}${r.limit?`<br><span class="mute" style="font-size:14px;font-weight:700">${usedOn(k,r.id,today)}/${r.limit} hari ini · hangus hari ini</span>`:''}</span><span class="cost">${star(18,true)}${r.cost}</span>${b}</div>`}).join('')||`<p class="mute">Belum ada hadiah.${par?' Tambahkan lewat Atur.':''}</p>`;
   const lim=shift(today,-7),rn=k.rnote.filter(n=>n.date>=lim).slice(-3).reverse().map(n=>`<p class="rn">Permintaan ${esc(n.name)} ditolak ${esc(n.by)}${n.note?': '+esc(n.note):''}</p>`).join('');
-  const hist=[...k.spent].reverse().slice(0,6).map(s=>{const sd=parse(s.date);return `<li><span>${esc(s.name)} <span class="mute">· ${sd.getDate()} ${MON[sd.getMonth()]}${s.by?' · dari '+esc(s.by):''}</span></span><b>−${s.cost} ★</b></li>`}).join('');
+  const hist=[...k.spent.map(s=>({...s,t:0})),...k.minus.map(m=>({name:'Hukuman: '+m.name,cost:m.stars,date:m.date,by:m.by,t:1,at:m.at||0}))].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).reverse().slice(0,8).map(s=>{const sd=parse(s.date);return `<li${s.t?' class="mn"':''}><span>${esc(s.name)} <span class="mute">· ${sd.getDate()} ${MON[sd.getMonth()]}${s.by?(s.t?' · oleh ':' · dari ')+esc(s.by):''}</span></span><b>−${s.cost} ★</b></li>`}).join('');
   const row=t=>{const on=done.includes(t.id),pe=pend.includes(t.id);
     const by=k.by[day]?.[t.id],rj=!on&&!pe&&k.rej[day]?.[t.id];
     const st=on?'Disetujui'+(by?' '+esc(by):''):pe?(par?'Menunggu · ketuk untuk setujui':'Menunggu verifikasi'):rj?'Ditolak '+esc(rj.by)+(rj.note?': '+esc(rj.note):'')+(par?'':' · coba lagi ya'):'';
@@ -353,15 +360,15 @@ function render(){
 <div class="day"><button class="nav" type="button" id="prev" aria-label="Hari sebelumnya">‹</button><div><h2 id="dT">${label}</h2><p>${fmt(day)} ${d.getFullYear()}</p></div><button class="nav" type="button" id="next" aria-label="Hari berikutnya" ${day>=today?'disabled style="opacity:.35"':''}>›</button></div>
 <div class="prog" role="progressbar" aria-label="Bintang ${label.toLowerCase()}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${got}" aria-valuetext="${got} dari ${total} bintang disetujui${wait?', '+wait+' menunggu':''}"><i style="width:${pct}%"></i><u style="width:${wpct}%"></u></div>
 ${sholatBadge(k,day)}<div class="progt" style="margin-top:10px"><span>${got} dari ${total} bintang${wait?` · ${wait} menunggu`:''}</span><span>${pct}%</span></div>
-${tasks||`<p class="mute">Tidak ada rutinitas hari ini.${par?' Tambahkan lewat Atur.':''}</p>`}
+${penBox(k)}${tasks||`<p class="mute">Tidak ada rutinitas hari ini.${par?' Tambahkan lewat Atur.':''}</p>`}
 <div class="cheer ${total&&got>=total?'show':''}" role="status">Hebat, ${esc(k.name)}! Semua bintang ${label.toLowerCase()} sudah terkumpul.</div>
 ${!par&&k.tasks.length?'<p class="mute" style="margin:14px 0 0;font-size:14px">Sudah dikerjakan? Ketuk rutinitasnya, lalu minta orang tua memeriksa.</p>':''}
 </section></div>
 <div class="side">${playCard(k,today)}
-<section class="card"><div class="bal">${star(72,true)}<div><div class="n">${bal}</div><p>bintang bisa ditukar · total ${earned(k)} terkumpul${reserved(k)?` · ${reserved(k)} sedang diminta`:''}</p></div></div></section>
+<section class="card"><div class="bal">${star(72,true)}<div><div class="n">${bal}</div><p>bintang bisa ditukar · total ${earned(k)} terkumpul${minusSum(k)?` · −${minusSum(k)} hukuman`:''}${reserved(k)?` · ${reserved(k)} sedang diminta`:''}</p></div></div></section>
 <section class="card"><h3>Tukar hadiah</h3>${rn}${rw}</section>
 <section class="card"><h3>7 hari terakhir</h3><div class="week" role="img" aria-label="Bintang 7 hari terakhir: ${week.map((w,i)=>DAYS[parse(w).getDay()]+' '+wv[i]).join(', ')}">${week.map((w,i)=>`<div class="col ${w===today?'today':''}"><b>${wv[i]}</b><i style="height:${Math.max(3,wv[i]/wmax*100)}%"></i><small>${DAYS[parse(w).getDay()].slice(0,3)}</small></div>`).join('')}</div></section>
-${hist?`<section class="card"><h3>Riwayat tukar</h3><ul class="hist">${hist}</ul></section>`:''}
+${hist?`<section class="card"><h3>Riwayat tukar &amp; hukuman</h3><ul class="hist">${hist}</ul></section>`:''}
 </div></div>`;
   const ni=$('#rejNote');if(ni){if(kv!=null)ni.value=kv;if(kf||kv==null)ni.focus()}
 }
@@ -370,6 +377,10 @@ const ageM=(b,d=new Date())=>{const[y,m]=b.split('-').map(Number);return (d.getF
 const ageTxt=b=>{const m=ageM(b);return m<0?'':`${Math.floor(m/12)} tahun ${m%12} bulan`};
 /* batas screen time hiburan menurut usia (menit/hari): <2 th 0 · 2–5 th 60 (WHO/AAP/IDAI) · 6+ th 120 (Kanada/Australia; AAP tanpa angka) */
 const limitAt=m=>m<24?0:m<72?60:120;
+function penBox(k){const L=k.minus.filter(m=>m.date===day),sum=L.reduce((n,m)=>n+m.stars,0);
+  const list=L.length?`<ul class="penl" aria-label="Bintang dikurangi">${L.map(m=>`<li><span>${esc(m.name)}<span class="mute"> · ${esc(m.by||'')}</span></span><b>−${m.stars} ★</b>${par?`<button class="x" type="button" data-pdel="${esc(m.id)}" aria-label="Batalkan hukuman ${esc(m.name)}">×</button>`:''}</li>`).join('')}</ul>`:'';
+  const btns=par?`<div class="penb"><span class="mute" style="font-weight:800">Kurangi bintang:</span>${penList().map(p=>`<button class="btn sm pbtn" type="button" data-pen="${esc(p.id)}">${esc(p.name)} −${p.stars}</button>`).join('')}</div>`:'';
+  return (list||btns)?`<div class="penw">${L.length?`<p class="pent">Bintang dikurangi ${sum} hari ini</p>`:''}${list}${btns}</div>`:''}
 function playCard(k,today){
   const pr=profOf(today),base=baseOf(pr),g=extraOn(k,today,'game'),tv=extraOn(k,today,'tv'),used=k.play[today];
   const ex=S.rewards.filter(r=>r.kind==='game'||r.kind==='tv').map(r=>`<li><span>${esc(r.name)}</span><b>${usedOn(k,r.id,today)}${r.limit?'/'+r.limit:''}×</b></li>`).join('');
@@ -398,7 +409,7 @@ function saveKid(k){
 function saveApp(){
   if(mode!=='db'){saveLocal();return}
   clearTimeout(timers.r);
-  timers.r=setTimeout(()=>Promise.all([db.doc('app/rewards').set({list:JSON.parse(JSON.stringify(S.rewards))}),db.doc('app/settings').set(S.play?{pin:S.pin,play:JSON.parse(JSON.stringify(S.play))}:{pin:S.pin})]).catch(fail).finally(()=>delete timers.r),500);
+  timers.r=setTimeout(()=>Promise.all([db.doc('app/rewards').set({list:JSON.parse(JSON.stringify(S.rewards))}),db.doc('app/settings').set(Object.assign({pin:S.pin},S.play?{play:JSON.parse(JSON.stringify(S.play))}:{},Array.isArray(S.pen)?{pen:JSON.parse(JSON.stringify(S.pen))}:{}))]).catch(fail).finally(()=>delete timers.r),500);
 }
 function delKid(id){if(mode==='db')db.doc('kids/'+id).delete().catch(fail);else saveLocal()}
 function fail(){toast('Gagal menyimpan. Coba lagi nanti.')}
@@ -454,6 +465,7 @@ function hello(){const k=kid();sfx('hi');const h=$('#hello');h.classList.remove(
   say([`${greet()}, ${k.name}!`,...(nx?['Ayo, kerjakan:',nx.name+'.']:['Semua tugas hari ini sudah dikerjakan. Hebat sekali!'])],1)}
 /* suara saat orang tua menyetujui dari HP lain (perangkat anak) */
 function notifyRemote(prev,k){if(par||!prev)return;const td=key(new Date());
+  const newMn=k.minus.filter(x=>!(prev.minus||[]).some(y=>y.id===x.id));if(newMn.length){sfx('no');say([newMn[0].name+'.','Bintangnya dikurangi. Besok lebih baik, ya.']);return}
   const was=prev.log[td]||[],now=k.log[td]||[],newOk=now.filter(id=>!was.includes(id)).map(id=>k.tasks.find(t=>t.id===id)).filter(Boolean);
   const newSp=k.spent.filter(x=>!prev.spent.some(y=>y.id===x.id));
   const newRj=Object.keys(k.rej[td]||{}).filter(id=>!(prev.rej[td]||{})[id]).map(id=>k.tasks.find(t=>t.id===id)).filter(Boolean);
@@ -519,7 +531,7 @@ function pinKey(n){
 /* ---------- settings ---------- */
 function openSet(t){tab=t||tab;editKid=editKid&&S.kids.find(k=>k.id===editKid)?editKid:cur;$('#ov').classList.add('open');renderSet();}
 function renderSet(){
-  const tabsDef=[['kids','Anak'],['tasks','Rutinitas'],['rewards','Hadiah'],['play','Waktu main'],['guide','Panduan'],['pin','PIN'],['dev','Perangkat']];
+  const tabsDef=[['kids','Anak'],['tasks','Rutinitas'],['rewards','Hadiah'],['pen','Hukuman'],['play','Waktu main'],['guide','Panduan'],['pin','PIN'],['dev','Perangkat']];
   $('#tabs').innerHTML=tabsDef.map(([v,l])=>`<button type="button" role="tab" data-tab="${v}" aria-selected="${tab===v}">${l}</button>`).join('');
   const k=S.kids.find(x=>x.id===editKid);
   const pick=S.kids.length>1?`<div class="f"><select id="pickKid" aria-label="Pilih anak">${S.kids.map(x=>`<option value="${esc(x.id)}" ${x.id===editKid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:'';
@@ -533,6 +545,8 @@ function renderSet(){
 <div class="f" style="margin:8px 0 0"><select data-tpart="${esc(t.id)}" aria-label="Waktu">${[['','Waktu: otomatis ('+PARTS.find(p=>p[0]===partOf({...t,part:''}))[1]+')'],...PARTS].map(([v,l])=>`<option value="${v}" ${(t.part||'')===v?'selected':''}>${l}</option>`).join('')}</select><select data-ticon="${esc(t.id)}" aria-label="Ikon">${[['','Ikon: otomatis'],...Object.entries(ICN)].map(([v,l])=>`<option value="${v}" ${(t.icon||'')===v?'selected':''}>${l}</option>`).join('')}</select><span class="ic" style="width:40px;height:40px">${icon(iconOf(t),22)}</span></div>
 <p class="mute" style="margin:6px 0 0;font-size:13px">${t.days?.length?'Hanya hari terpilih':'Tidak ada hari dipilih = setiap hari'}</p></div>`;
     h=k?pick+k.tasks.map(ed).join('')+`<form class="f" id="addTask"><input type="text" id="newTask" placeholder="Rutinitas baru, mis. Sholat Ashar" required><input type="number" id="newTaskStar" min="1" max="100" value="3" aria-label="Bintang" style="width:74px"><button class="btn gold" type="submit">Tambah</button></form><p class="mute" style="font-size:14px">Rutinitas baru berlaku setiap hari. Pilih hari (Sen–Min) untuk jadwal mingguan seperti les atau ngaji.</p>`:'<p class="mute">Tambahkan anak dulu.</p>';
+  }else if(tab==='pen'){
+    h=`<p>Hukuman mengurangi saldo bintang ${esc(kid()?.name||'anak')}. Hanya orang tua yang bisa memberi hukuman, lewat tombol <b>Kurangi bintang</b> di halaman harian. Bisa dibatalkan.</p>`+penList().map(p=>`<div class="f" style="flex-wrap:nowrap"><input type="text" data-pname="${esc(p.id)}" value="${esc(p.name)}" aria-label="Nama hukuman" style="flex:1;min-width:0"><span>−</span><input type="number" min="1" max="100" data-pstars="${esc(p.id)}" value="${p.stars}" aria-label="Bintang dikurangi" style="width:64px;flex:none"><span>★</span><button class="x" type="button" data-pendel="${esc(p.id)}" aria-label="Hapus ${esc(p.name)}">×</button></div>`).join('')+`<form class="f" id="addPen"><input type="text" id="newPen" placeholder="Hukuman baru" required><input type="number" id="newPenStars" min="1" value="3" aria-label="Bintang dikurangi"><button class="btn gold" type="submit">Tambah</button></form>`;
   }else if(tab==='rewards'){
     h=S.rewards.map(r=>`<div class="tb"><div class="f"><input type="text" id="rn-${esc(r.id)}" data-rname="${esc(r.id)}" value="${esc(r.name)}" aria-label="Nama hadiah"><input type="number" min="1" data-rcost="${esc(r.id)}" value="${r.cost}" aria-label="Harga bintang" style="width:84px"><span>★</span><button class="x" type="button" data-rdel="${esc(r.id)}" aria-label="Hapus">×</button></div>
 <div class="f" style="margin:0"><select data-rkind="${esc(r.id)}" aria-label="Jenis hadiah">${[['','Hadiah biasa'],['game','Tambah waktu game/HP'],['tv','Tambah waktu TV']].map(([v,l])=>`<option value="${v}" ${(r.kind||'')===v?'selected':''}>${l}</option>`).join('')}</select>
@@ -609,6 +623,8 @@ document.addEventListener('click',e=>{
   if(t.id==='voiceTry'){say(`Halo, ${kid()?.name||'semua'}! Ayo kumpulkan bintang hari ini, ya.`,1);return}
   if(t.id==='hello'){if(Date.now()-lpStart<700)hello();return}
   if(d.say){const k=kid(),tk=k&&k.tasks.find(x=>x.id===d.say);if(!tk)return;const on=(k.log[day]||[]).includes(tk.id),pe=(k.pend[day]||[]).includes(tk.id);sfx('tap');say([tk.name+'.',on?'Sudah disetujui.':pe?'Menunggu Ayah atau Bunda.':'Belum dikerjakan.'],1);return}
+  if(par&&d.pen){const k=kid(),p=penList().find(x=>x.id===d.pen);if(!k||!p)return;const old=snap(k);k.minus.push({id:uid(),pid:p.id,name:p.name,stars:p.stars,date:day,by:byName(),at:Date.now()});sfx('no');saveKid(k);render();toast(`${k.name}: ${p.name} −${p.stars} bintang.`,()=>restore(old));return}
+  if(par&&d.pdel){const k=kid(),old=snap(k);k.minus=k.minus.filter(m=>m.id!==d.pdel);sfx('undo');saveKid(k);render();toast('Hukuman dibatalkan.',()=>restore(old));return}
   if(d.kid){cur=d.kid;render()}
   else if(d.task)toggle(d.task);
   else if(d.ask){const k=kid(),r=S.rewards.find(x=>x.id===d.ask);if(!r||balance(k)-reserved(k)<r.cost)return;if(r.limit&&usedOn(k,r.id,key(new Date()))>=r.limit){sfx('no');toast('Batas hari ini sudah tercapai.');return}k.req.push({id:uid(),rid:r.id,name:r.name,cost:r.cost,date:key(new Date())});saveKid(k);render();sfx('coin');say([praise(),'Permintaan hadiah sudah dikirim. Tunggu Ayah atau Bunda, ya.']);toast('Permintaan dikirim ke orang tua.')}
@@ -648,6 +664,7 @@ document.addEventListener('click',e=>{
   else if(d.tdel){const k=S.kids.find(x=>x.id===editKid),i=k.tasks.findIndex(x=>x.id===d.tdel),[tk]=k.tasks.splice(i,1);
     (k.past||(k.past={}))[tk.id]=tk.stars;saveKid(k);render();renderSet();
     toast(`"${tk.name}" dihapus`,()=>{k.tasks.splice(i,0,tk);saveKid(k);render();renderSet()})}
+  else if(d.pendel&&par){S.pen=penList().filter(x=>x.id!==d.pendel);saveApp();render();renderSet()}
   else if(d.rdel){const i=S.rewards.findIndex(x=>x.id===d.rdel),[r]=S.rewards.splice(i,1);saveApp();render();renderSet();
     toast(`"${r.name}" dihapus`,()=>{S.rewards.splice(i,0,r);saveApp();render();renderSet()})}
 });
@@ -656,6 +673,8 @@ document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,v=t.value.trim();
   if(t.id==='pickKid'){editKid=v;renderSet();return}
   if(e.target.id==='voiceSel'){lsSet(LSV,v);voice=idVoices.find(x=>x.voiceURI===v)||voice;say(`Halo, ${kid()?.name||'semua'}! Ayo kumpulkan bintang hari ini, ya.`,1);return}
+  if(d.pname&&v){S.pen=JSON.parse(JSON.stringify(penList()));S.pen.find(x=>x.id===d.pname).name=v;saveApp();render();return}
+  if(d.pstars&&+v>0){S.pen=JSON.parse(JSON.stringify(penList()));S.pen.find(x=>x.id===d.pstars).stars=Math.min(100,Math.round(+v));saveApp();render();return}
   if(d.kborn!==undefined){const k=S.kids.find(x=>x.id===d.kborn);if(/^\d{4}-\d{2}$/.test(v))k.born=v;else delete k.born;saveKid(k);renderSet();return}
   if(d.kname&&v){const k=S.kids.find(x=>x.id===d.kname);k.name=v;saveKid(k);render()}
   const ek=S.kids.find(x=>x.id===editKid);
@@ -680,6 +699,7 @@ document.addEventListener('submit',e=>{
     saveKid(k);render();sfx('no');toast('Ditolak.',()=>restore(old));return}
   if(f.id==='addKid'){const n=$('#newKidName').value.trim();if(!n)return;const k=newKid(n,COLORS[S.kids.length%COLORS.length]);S.kids.push(k);cur=editKid=k.id;saveKid(k);render();renderSet();$('#newKidName').focus()}
   if(f.id==='addTask'){const k=S.kids.find(x=>x.id===editKid),n=$('#newTask').value.trim();if(!n)return;k.tasks.push({id:uid(),name:n,stars:Math.max(1,Math.round(+$('#newTaskStar').value)||1)});saveKid(k);render();renderSet();$('#newTask').focus()}
+  if(f.id==='addPen'){const n=$('#newPen').value.trim(),c=Math.round(+$('#newPenStars').value);if(!n||!(c>0))return;S.pen=[...JSON.parse(JSON.stringify(penList())),{id:uid(),name:n,stars:Math.min(100,c)}];saveApp();render();renderSet();$('#newPen').focus()}
   if(f.id==='addRew'){const n=$('#newRew').value.trim(),c=Math.round(+$('#newRewCost').value);if(!n||!(c>0))return;S.rewards.push({id:uid(),name:n,cost:c});saveApp();render();renderSet();$('#newRew').focus()}
 });
 for(const id of['#ov','#pinOv'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('open')});
@@ -720,7 +740,7 @@ function startSync(code){
   fam=code;lsSet(LSF,code);try{history.replaceState(null,'',location.pathname+'?k='+code)}catch(e){}unsub.forEach(u=>u());unsub=[];
   const base='families/'+code+'/';
   db={doc:x=>fs.doc(base+x),collection:x=>fs.collection(base+x)};
-  mode='db';need=false;loaded=false;S={kids:[],rewards:[],pin:''};render();
+  mode='db';need=false;loaded=false;S={kids:[],rewards:[],pin:'',play:null,pen:null};render();
   $('#note').textContent='Data tersimpan online (Firebase) dan sinkron ke semua perangkat dengan kode keluarga yang sama.';
   let gotK=false,gotR=false,gotP=false;
   const lt=setTimeout(()=>{if(!loaded){loaded=true;render();toast('Koneksi lambat. Data akan muncul setelah tersambung.')}},10000);
@@ -735,7 +755,7 @@ function startSync(code){
     if($('#ov').classList.contains('open')&&!$('#ov').contains(document.activeElement))renderSet();
   },e=>{gotK=true;ready();err(e)}));
   unsub.push(db.doc('app/rewards').onSnapshot(s=>{if(!timers.r)S.rewards=s.exists?JSON.parse(JSON.stringify(s.data().list||[])):[];gotR=true;ready()},e=>{gotR=true;ready();err(e)}));
-  unsub.push(db.doc('app/settings').onSnapshot(s=>{if(!timers.r)S.pin=s.exists?String(s.data().pin||''):'';S.play=s.exists&&s.data().play?JSON.parse(JSON.stringify(s.data().play)):null;gotP=true;ready()},e=>{gotP=true;ready();err(e)}));
+  unsub.push(db.doc('app/settings').onSnapshot(s=>{if(!timers.r)S.pin=s.exists?String(s.data().pin||''):'';S.play=s.exists&&s.data().play?JSON.parse(JSON.stringify(s.data().play)):null;if(!timers.r)S.pen=s.exists&&Array.isArray(s.data().pen)?JSON.parse(JSON.stringify(s.data().pen)):null;gotP=true;ready()},e=>{gotP=true;ready();err(e)}));
 }
 function connectCard(){return `<div class="card empty">${star(84,true)}<h2>Hubungkan perangkat ini</h2><p class="mute">Masukkan kode keluarga supaya iPad dan HP Ayah &amp; Bunda memakai data yang sama.</p>
 <form class="f" id="famJoin" style="justify-content:center;margin-top:16px"><input type="text" id="famCode" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" style="text-align:center;letter-spacing:.08em;max-width:260px"><button class="btn gold" type="submit">Gabung</button></form>
@@ -748,7 +768,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.id==='leaveFam'&&par){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Yakin? Ketuk lagi';return}lsSet(LSF,'');location.reload()}
 });
 
-try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.kids))S={kids:p.kids.map(fix),rewards:p.rewards||[],pin:p.pin||'',play:p.play||null}}}catch(e){}
+try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.kids))S={kids:p.kids.map(fix),rewards:p.rewards||[],pin:p.pin||'',play:p.play||null,pen:p.pen||null}}}catch(e){}
 {
   const q=new URLSearchParams(location.search).get('k');
   if(q)lsSet(LSF,normFam(q));
