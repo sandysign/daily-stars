@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2026.12.15-2">
+<meta name="app-version" content="2026.12.16-1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Daily Stars">
 <meta name="theme-color" content="#1b5fc1">
@@ -171,6 +171,12 @@ footer{padding-top:28px;padding-bottom:40px;color:var(--mute);font-size:14px;tex
 .pin.choosing .dots,.pin.choosing .pad,.pin.choosing .err{display:none}
 #whoBox{display:none}.pin.choosing #whoBox{display:block}
 .play h3{margin-bottom:6px}
+a.btn{text-decoration:none}
+.gs{margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--bg);border:2px solid var(--line)}
+.gs.lk{background:#ffecec;border-color:#f3a6a6}
+.gs b{display:block}.gs .mute{font-size:14px}
+.gbar{height:10px;border-radius:99px;background:var(--card);overflow:hidden;margin:8px 0 6px}.gbar i{display:block;height:100%;background:#2bb673;transition:width .4s}.gbar.low i{background:var(--red)}
+.gs .f{margin:10px 0 0}
 .pbig{display:flex;align-items:baseline;gap:10px;font-weight:800}
 .pbig .pn{font-family:"Baloo 2";font-size:clamp(52px,9vw,76px);line-height:1}
 .exl{list-style:none;margin:0;padding:0;font-size:15px}.exl li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed var(--line)}
@@ -263,6 +269,8 @@ const LOCK='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><
 
 /* kid: {id,name,color,order,tasks:[{id,name,stars}],log:{date:[taskId]} (disetujui),pend:{date:[taskId]} (menunggu),spent:[...],req:[...],past:{taskId:stars}} */
 let S={kids:[],rewards:[],pin:'',play:null,pen:null};
+/* GT: waktu main Game Sandy per anak {kidId:{date:detik}}, ditulis oleh Game Sandy ke families/<kode>/gtime/<kidId> */
+let GT={};
 const PEN_DEF=[{id:'pmukul',name:'Memukul',stars:3},{id:'pmarah',name:'Marah-marah',stars:3},{id:'pngaji',name:'Tidak mengaji',stars:5}];
 const penList=()=>Array.isArray(S.pen)?S.pen:PEN_DEF;
 const PLAY_DEF={v:2,wk:{base:30},we:{base:60},weDays:[5,6,0],sholat:3};
@@ -398,7 +406,17 @@ function playCard(k,today){
 <p style="margin:4px 0 0;font-weight:800">Jatah ${DAYS[parse(today).getDay()]}: ${fmtMin(base)}${g?` + tambahan ${fmtMin(g)}`:''}${tv?` · Nonton TV ${fmtMin(tv)}`:''}</p>
 ${ex?`<p class="mute" style="margin:10px 0 4px;font-size:15px">Tambahan dari hadiah (berlaku hari ini saja):</p><ul class="exl">${ex}</ul>`:''}
 ${par?`<div class="f" style="margin-top:12px">${used!=null?`<button class="btn soft" type="button" id="playUndo">Batalkan tanda sudah main</button>`:`<button class="btn gold" type="button" id="playUse">Tandai sudah main ${base+g} menit</button>`}</div>`:''}
+${gsBox(k,today,base+g,used)}
 </section>`;
+}
+function gsBox(k,today,allow,marked){
+  const sec=+(GT[k.id]||{})[today]||0,um=Math.floor(sec/60),left=Math.max(0,allow*60-sec),lm=Math.floor(left/60);
+  const why=k.gameOff?'Dikunci Ayah/Bunda':marked!=null?'Terkunci: jatah hari ini ditandai sudah dipakai':left<=0?'Terkunci: jatah hari ini habis':'';
+  const pc=allow?Math.round(left/(allow*60)*100):0,link=fam?`${location.origin}/game-sandy/?k=${encodeURIComponent(fam)}&kid=${encodeURIComponent(k.id)}`:'';
+  return `<div class="gs ${why?'lk':''}"><b>Game Sandy: ${why?esc(why):`sisa ${lm} menit`}</b>
+<div class="gbar ${left<=300?'low':''}"><i style="width:${why?0:pc}%"></i></div>
+<span class="mute">Terpakai ${um} dari ${allow} menit hari ini. Game tertutup sendiri saat jatah habis.</span>
+<div class="f">${link&&!why?`<a class="btn gold sm" href="${esc(link)}">Main Game Sandy</a>`:''}${par?`<button class="btn ${k.gameOff?'gold':'soft'} sm" type="button" id="gsOff">${k.gameOff?'Buka kunci game':'Kunci game sekarang'}</button>`:''}</div></div>`;
 }
 function sholatBadge(k,d){
   const T=+cfgPlay().sholat||0,st=dayTasks(k,d).filter(isSholat);if(!T||!st.length)return '';
@@ -605,6 +623,7 @@ ${ageBox()}
   }else if(tab==='play'){
     const C=cfgPlay();
     h=`<p>Setiap hari Ibrahim mendapat <b>jatah dasar</b> main HP/game. Lebih dari itu harus ditukar dengan hadiah <b>tambah waktu</b> (atur jenis, menit, dan batas per hari di tab Hadiah). Tambahan berlaku hari itu saja.</p>
+<p><b>Game Sandy</b> ikut aturan ini: waktu main dihitung otomatis dan game terkunci sendiri saat jatah habis. Di iPad Ibrahim, buka Game Sandy lewat tombol <b>Main Game Sandy</b> di kartu waktu main supaya perangkatnya terhubung.</p>
 <div class="f"><span style="min-width:150px;font-weight:800">Hari biasa</span><input type="number" min="0" max="240" data-pbase="wk" value="${baseOf('wk')}" aria-label="Jatah dasar hari biasa" style="width:84px"><span>menit</span></div>
 <div class="f"><span style="min-width:150px;font-weight:800">Akhir pekan</span><input type="number" min="0" max="240" data-pbase="we" value="${baseOf('we')}" aria-label="Jatah dasar akhir pekan" style="width:84px"><span>menit</span></div>
 <p style="margin:12px 0 6px;font-weight:800">Hari akhir pekan:</p><div class="dchips">${[1,2,3,4,5,6,0].map(n=>`<button type="button" data-wed="${n}" aria-pressed="${(C.weDays||[]).includes(n)}">${DS[n]}</button>`).join('')}</div>
@@ -631,6 +650,7 @@ document.addEventListener('click',e=>{
   if(d.who&&par){who=d.who;lsSet(LSW,who);render();if($('#pinOv').classList.contains('open')){$('#pinOv').classList.remove('open');toast('Mode orang tua aktif · '+who)}else renderSet();return}
   if(t.id==='kidDev'&&par){kidDev=!kidDev;lsSet(LSD,kidDev?'kid':'');if(kidDev){par=false;clearTimeout(parT);$('#ov').classList.remove('open');toast('Perangkat ini sekarang perangkat anak.')}else renderSet();render();return}
   if(t.id==='rejCancel'){rejecting=null;render();return}
+  if(par&&t.id==='gsOff'){const k=kid();k.gameOff=!k.gameOff;saveKid(k);render();toast(k.gameOff?'Game Sandy dikunci.':'Kunci Game Sandy dibuka.');return}
   if(par&&(t.id==='playUse'||t.id==='playUndo')){const k=kid(),td=key(new Date());if(t.id==='playUse')k.play[td]=baseOf(profOf(td))+extraOn(k,td,'game');else delete k.play[td];saveKid(k);render();toast(t.id==='playUse'?'Waktu main hari ini ditandai sudah dipakai.':'Tanda dibatalkan.');return}
   if(t.id==='sndT'){snd=!snd;lsSet(LSS,snd?'':'off');if(!snd){if('speechSynthesis' in window)speechSynthesis.cancel();for(const x of clipSrc)try{x.stop()}catch(e){}}render();if(snd){sfx('hi');say('Suara nyala.',1)}toast(snd?'Suara nyala.':'Suara mati.');return}
   if(t.id==='voiceTry'){say(`Halo, ${kid()?.name||'semua'}! Ayo kumpulkan bintang hari ini, ya.`,1);return}
@@ -760,7 +780,7 @@ function startSync(code){
   fam=code;lsSet(LSF,code);try{history.replaceState(null,'',location.pathname+'?k='+code)}catch(e){}unsub.forEach(u=>u());unsub=[];
   const base='families/'+code+'/';
   db={doc:x=>fs.doc(base+x),collection:x=>fs.collection(base+x)};
-  mode='db';need=false;loaded=false;S={kids:[],rewards:[],pin:'',play:null,pen:null};render();
+  mode='db';need=false;loaded=false;S={kids:[],rewards:[],pin:'',play:null,pen:null};GT={};render();
   $('#note').textContent='Data tersimpan online (Firebase) dan sinkron ke semua perangkat dengan kode keluarga yang sama.';
   let gotK=false,gotR=false,gotP=false;
   const lt=setTimeout(()=>{if(!loaded){loaded=true;render();toast('Koneksi lambat. Data akan muncul setelah tersambung.')}},10000);
@@ -774,6 +794,7 @@ function startSync(code){
     gotK=true;ready();
     if($('#ov').classList.contains('open')&&!$('#ov').contains(document.activeElement))renderSet();
   },e=>{gotK=true;ready();err(e)}));
+  unsub.push(db.collection('gtime').onSnapshot(s=>{GT={};for(const x of s.docs)GT[x.id]=JSON.parse(JSON.stringify(x.data().days||{}));if(loaded)render()},e=>console.error(e)));
   unsub.push(db.doc('app/rewards').onSnapshot(s=>{if(!timers.r)S.rewards=s.exists?JSON.parse(JSON.stringify(s.data().list||[])):[];gotR=true;ready()},e=>{gotR=true;ready();err(e)}));
   unsub.push(db.doc('app/settings').onSnapshot(s=>{if(!timers.r)S.pin=s.exists?String(s.data().pin||''):'';S.play=s.exists&&s.data().play?JSON.parse(JSON.stringify(s.data().play)):null;if(!timers.r)S.pen=s.exists&&Array.isArray(s.data().pen)?JSON.parse(JSON.stringify(s.data().pen)):null;gotP=true;ready()},e=>{gotP=true;ready();err(e)}));
 }
